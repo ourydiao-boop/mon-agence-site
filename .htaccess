@@ -1,0 +1,40 @@
+# Mon Agence — interface servie en fichiers statiques (hébergement OVH existant, Apache), même modèle que le Cockpit.
+Options -MultiViews -Indexes
+DirectoryIndex index.html
+
+# Fichiers techniques jamais servis (dossier .git créé par le déploiement OVH, README du dépôt, fichiers d'autres hébergeurs)
+RedirectMatch 404 /\.git
+RedirectMatch 404 ^/README\.md$
+RedirectMatch 404 ^/_(headers|redirects)$
+
+RewriteEngine On
+RewriteBase /
+
+# Forcer HTTPS
+RewriteCond %{HTTPS} off
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Toutes les adresses de l'application (dont /depot et /entretien/…) renvoient vers index.html
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.html [L]
+
+<IfModule mod_headers.c>
+  # Bêta privée : ne pas indexer
+  Header always set X-Robots-Tag "noindex, nofollow"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set X-Frame-Options "DENY"
+  Header always set Strict-Transport-Security "max-age=31536000"
+  # Micro autorisé pour la dictée des notes, caméra et géolocalisation refusées
+  Header always set Permissions-Policy "microphone=(self), camera=(), geolocation=()"
+  <FilesMatch "\.(html)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "\.(js|css|woff2?|png|jpg|svg|webp)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "^config\.js$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

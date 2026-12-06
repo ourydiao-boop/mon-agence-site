@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mon Agence — Préparons votre rendez-vous</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --papier:#F6F2EB; --encre:#1B1A22; --sauge:#2F5D50; --ocre:#B9812A; --brique:#A9483A;
+    --encre-70:rgba(27,26,34,.70); --encre-50:rgba(27,26,34,.52); --encre-12:rgba(27,26,34,.12); --encre-06:rgba(27,26,34,.06);
+    --carte:#FBF9F5; --sauge-08:rgba(47,93,80,.08);
+    --r:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--papier);color:var(--encre);
+    -webkit-font-smoothing:antialiased;font-size:17px;line-height:1.5}
+  .app{min-height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;padding:0 22px}
+  header{position:sticky;top:0;background:var(--papier);padding:16px 0 12px;z-index:5}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;letter-spacing:.01em}
+  .brand small{display:block;font-weight:500;font-size:11.5px;color:var(--encre-50);letter-spacing:.02em}
+  .count{font-size:13px;color:var(--encre-50);font-variant-numeric:tabular-nums}
+  .bar{height:3px;background:var(--encre-12);border-radius:3px;margin-top:14px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--sauge);border-radius:3px;transition:width .45s cubic-bezier(.2,.7,.2,1)}
+  main{flex:1;padding:22px 0 28px}
+  .screen{animation:in .38s cubic-bezier(.2,.7,.2,1)}
+  .screen.back{animation:inBack .38s cubic-bezier(.2,.7,.2,1)}
+  @keyframes in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @keyframes inBack{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.screen,.screen.back{animation:none}.bar i{transition:none}}
+  .kicker{font-size:12.5px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--ocre);margin-bottom:12px}
+  h1{font-size:28px;line-height:1.18;font-weight:800;letter-spacing:-.015em;margin-bottom:12px}
+  h2{font-size:23px;line-height:1.25;font-weight:700;letter-spacing:-.01em;margin-bottom:8px}
+  .hint{color:var(--encre-70);font-size:15.5px;margin-bottom:20px}
+  p+p{margin-top:10px}
+  .lead{color:var(--encre-70);font-size:16.5px}
+  .facts{list-style:none;margin:22px 0 4px;display:grid;gap:10px}
+  .facts li{display:flex;gap:12px;align-items:flex-start;font-size:15.5px;color:var(--encre-70)}
+  .facts li b{color:var(--encre);font-weight:600}
+  .dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--sauge);margin-top:9px}
+  .options{display:grid;gap:10px}
+  .opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;font:inherit;font-size:16px;font-weight:500;color:var(--encre);
+    background:var(--carte);border:1.5px solid var(--encre-12);border-radius:var(--r);padding:15px 16px;cursor:pointer;
+    transition:border-color .15s,background .15s,transform .08s;min-height:54px;-webkit-tap-highlight-color:transparent}
+  .opt:hover{border-color:rgba(47,93,80,.45)}
+  .opt:active{transform:scale(.99)}
+  .opt:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible,.link:focus-visible{outline:2.5px solid var(--ocre);outline-offset:2px}
+  .opt .mk{flex:none;width:22px;height:22px;border:1.5px solid var(--encre-50);border-radius:50%;display:grid;place-items:center;transition:.15s}
+  .opt.multi .mk{border-radius:6px}
+  .opt[aria-checked="true"]{border-color:var(--sauge);background:var(--sauge-08)}
+  .opt[aria-checked="true"] .mk{background:var(--sauge);border-color:var(--sauge)}
+  .opt[aria-checked="true"] .mk::after{content:"";width:9px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+  .opt .sub{display:block;font-weight:400;font-size:13.5px;color:var(--encre-50);margin-top:1px}
+  .opt[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+  label.f{display:block;font-size:14px;font-weight:600;margin:16px 0 7px}
+  label.f span{font-weight:400;color:var(--encre-50)}
+  input[type=text],textarea{width:100%;font:inherit;font-size:16.5px;color:var(--encre);background:var(--carte);
+    border:1.5px solid var(--encre-12);border-radius:12px;padding:13px 15px;transition:border-color .15s}
+  input[type=text]:focus,textarea:focus{border-color:var(--sauge);outline:none}
+  textarea{min-height:128px;resize:vertical;line-height:1.5}
+  textarea.short{min-height:84px}
+  ::placeholder{color:rgba(27,26,34,.38)}
+  .other{margin-top:10px}
+  .note{margin-top:16px;font-size:13.5px;color:var(--encre-50);display:flex;gap:8px}
+  .note::before{content:"";flex:none;width:3px;border-radius:3px;background:var(--ocre)}
+  .notice{background:var(--carte);border:1px solid var(--encre-12);border-radius:var(--r);padding:6px 18px;margin:6px 0 18px}
+  .notice div{padding:12px 0;border-bottom:1px solid var(--encre-06);font-size:15px;color:var(--encre-70)}
+  .notice div:last-child{border-bottom:0}
+  .notice b{display:block;color:var(--encre);font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:3px}
+  .alert{background:rgba(169,72,58,.07);border-left:3px solid var(--brique);border-radius:0 10px 10px 0;padding:12px 14px;font-size:14.5px;margin-bottom:16px}
+  .err{color:var(--brique);font-size:14px;font-weight:600;margin-top:12px;min-height:1px}
+  footer{position:sticky;bottom:0;background:linear-gradient(to top,var(--papier) 78%,rgba(246,242,235,0));padding:16px 0 calc(18px + env(safe-area-inset-bottom))}
+  .nav{display:flex;gap:10px;align-items:center}
+  .btn{font:inherit;font-size:16px;font-weight:700;border-radius:999px;padding:15px 22px;cursor:pointer;border:1.5px solid transparent;min-height:52px;-webkit-tap-highlight-color:transparent}
+  .btn.primary{flex:1;background:var(--encre);color:var(--papier)}
+  .btn.primary:hover{background:#2b2a35}
+  .btn.primary[disabled]{opacity:.35;cursor:not-allowed}
+  .btn.ghost{background:transparent;color:var(--encre);border-color:var(--encre-12);padding:15px 18px}
+  .link{background:none;border:0;font:inherit;font-size:14.5px;color:var(--encre-70);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px 0}
+  .skip{text-align:center;margin-top:6px}
+  .recap{display:grid;gap:2px;margin-top:6px}
+  .recap .row{background:var(--carte);padding:13px 16px;display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
+  .recap .row:first-child{border-radius:var(--r) var(--r) 0 0}
+  .recap .row:last-child{border-radius:0 0 var(--r) var(--r)}
+  .recap dt{font-size:12.5px;font-weight:600;color:var(--encre-50);margin-bottom:2px}
+  .recap dd{font-size:15px;white-space:pre-wrap;word-break:break-word}
+  .recap .empty{color:var(--encre-50);font-style:normal}
+  .recap .edit{flex:none;font-size:13.5px;font-weight:600;color:var(--sauge);background:none;border:0;cursor:pointer;padding:2px 0;font-family:inherit}
+  .done{text-align:left;padding-top:24px}
+  .seal{margin-bottom:26px}
+  .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .spin{display:inline-block;width:16px;height:16px;border:2px solid rgba(246,242,235,.4);border-top-color:var(--papier);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px;margin-right:8px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  @media (min-width:700px){body{font-size:17.5px} h1{font-size:34px} h2{font-size:26px} main{padding-top:40px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="top">
+      <div class="brand" aria-label="Mon Agence, par Les Odacieuses">
+        <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+          <g fill="none" stroke="#1B1A22" stroke-width="2" stroke-linecap="round">
+            <path d="M2 9V2h7M21 2h7v7M28 21v7h-7M9 28H2v-7"/>
+          </g>
+          <circle cx="15" cy="15" r="3" fill="#2F5D50"/>
+        </svg>
+        <div>Mon Agence<small>par Les Odacieuses</small></div>
+      </div>
+      <div class="count" id="count" aria-live="polite"></div>
+    </div>
+    <div class="bar" role="progressbar" aria-label="Progression" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="barWrap"><i id="bar"></i></div>
+  </header>
+  <main id="main" tabindex="-1"></main>
+  <footer id="footer"></footer>
+</div>
+
+<script src="./config.js"></script>
+<script>
+/* Mon Agence — passerelle du questionnaire validé V1.2 vers la plateforme (lot L2).
+   Le questionnaire et son rendu sont inchangés : seul l'appel serveur Google Apps Script
+   est remplacé par deux fonctions de la base (ouvrir_questionnaire, soumettre_questionnaire). */
+(function(){
+  var cfg = window.MA_CONFIG || {};
+  function appel(nom, args){
+    if (cfg.simuler) return cfg.simuler(nom, args);
+    return fetch(cfg.url + "/rest/v1/rpc/" + nom, { method:"POST",
+      headers:{ "apikey":cfg.cle, "Authorization":"Bearer " + cfg.cle, "Content-Type":"application/json" },
+      body: JSON.stringify(args) }).then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+  }
+  function executeur(){
+    var ok = function(){}, ko = function(){};
+    var o = {
+      withSuccessHandler:function(f){ ok = f; return o; },
+      withFailureHandler:function(f){ ko = f; return o; },
+      checkLink:function(code){ appel("ouvrir_questionnaire", {_jeton:code}).then(function(r){ ok({ok: r && (r.etat === "ouvert" || r.etat === "deja_recu")}); }, ko); },
+      submit:function(data){
+        var jeton = (/[?&]acces=([^&]+)/.exec(location.search) || [])[1] || cfg.jeton || "";
+        appel("soumettre_questionnaire", {_jeton: decodeURIComponent(jeton), _identifiant_envoi: data.submissionId,
+          _nom_declare: (data.answers && data.answers.entreprise) || "", _contenu: data})
+        .then(function(r){ ok(r && (r.etat === "recu" || r.etat === "deja_recu") ? {ok:true} : {ok:false, error: r && r.etat === "invalide" ? "lien" : "technique"}); }, ko);
+      }
+    };
+    return o;
+  }
+  if (cfg.url || cfg.simuler) window.google = { script: { get run(){ return executeur(); } } };
+})();
+</script>
+<script>
+(function(){
+  "use strict";
+  var VERSION = "Q-ACCUEIL V1.2 bêta — 2026-12-02";
+  var STORE = "monagence-q-accueil-v1";
+  var CONTACT = "bonjour@lesodacieuses.fr";
+  var RESPONSABLE = "Les Odacieuses, qui proposent Mon Agence"; // décision d'Oury du 02/12/2026
+  // Durée de conservation validée par Oury le 02/12/2026
+  var RETENTION = "pendant la durée de la bêta, puis six mois au plus si vous ne poursuivez pas l'accompagnement";
+  var linkOk = null; // null = vérification en cours
+
+  var A = {}; // réponses
+  var history = [];
+  var current = "welcome";
+  var startedAt = null;
+  var code = "";
+
+  // ---------- Utilitaires ----------
+  function el(tag, attrs, kids){
+    var n = document.createElement(tag);
+    if (attrs) for (var k in attrs){
+      if (k === "text") n.textContent = attrs[k];
+      else if (k === "html") n.innerHTML = attrs[k];
+      else if (k.slice(0,2) === "on") n.addEventListener(k.slice(2), attrs[k]);
+      else if (attrs[k] !== null && attrs[k] !== undefined) n.setAttribute(k, attrs[k]);
+    }
+    (kids||[]).forEach(function(c){ if (c) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return n;
+  }
+  var NONE_PRESENCE = "Nulle part pour l'instant";
+  function onlineList(){ return arr(A.presence).filter(function(p){ return p!=="Autre" && p!==NONE_PRESENCE; }); }
+  function launched(){ return A.anciennete && A.anciennete !== "Pas encore lancée"; }
+  function sells(kind){ return A.type === kind || A.type === "Les deux"; }
+  function arr(x){ return Array.isArray(x) ? x : []; }
+  function save(){ try{ localStorage.setItem(STORE, JSON.stringify({A:A,h:history,c:current,s:startedAt})); }catch(e){} }
+  function load(){ try{ var d = JSON.parse(localStorage.getItem(STORE)||"null"); return d; }catch(e){ return null; } }
+  function clearStore(){ try{ localStorage.removeItem(STORE); }catch(e){} }
+
+  // ---------- Définition des écrans ----------
+  var CANAUX = ["Bouche-à-oreille","Instagram","Facebook","TikTok","Fiche Google (Maps)","Site internet",
+    "Marchés, salons, événements","Partenaires ou prescripteurs","Plateformes (Etsy, Doctolib, Planity…)","Publicité payante","Autre"];
+  var PRESENCE = ["Instagram","Facebook","TikTok","LinkedIn","Pinterest","YouTube","Fiche Google (Maps)","Site internet","Autre"];
+
+  var S = {
+    identite: { title:"Pour commencer, comment vous appelez-vous ?", hint:"Seul votre prénom est nécessaire.",
+      fields:[{id:"prenom",label:"Prénom",req:true,auto:"given-name"},{id:"nom",label:"Nom",opt:true,auto:"family-name"},
+              {id:"entreprise",label:"Nom de votre entreprise ou de votre marque",opt:true,ph:"Pas encore de nom ? Laissez vide.",auto:"organization"}] },
+    activite: { title:"Décrivez votre activité comme à quelqu'un que vous venez de rencontrer.",
+      hint:"Ce que vous faites, pour qui, et ce qui vous distingue si vous le savez déjà.",
+      fields:[{id:"activite",type:"textarea",label:"Votre activité",sr:true,ph:"Par exemple : je fabrique… / j'accompagne… / je propose…"},
+              {id:"lieu",label:"Où exercez-vous ?",opt:true,ph:"Ville, quartier, à domicile, en ligne…"}] },
+    type: { title:"Vous proposez…", single:"type", options:["Des produits","Des services","Les deux"] },
+    offres: { title:function(){ return "Quelles sont vos principales offres, et leurs prix s'ils sont fixés ?"; },
+      hint:"Deux ou trois suffisent. Vous pouvez écrire « sur devis » ou « pas encore fixé ».",
+      fields:[{id:"offres",type:"textarea",label:"Vos offres",sr:true,ph:function(){
+        if (A.type==="Des produits") return "Par exemple : savon surgras 100 g — 8 € ; coffret découverte — 24 €";
+        if (A.type==="Des services") return "Par exemple : première séance (1 h) — 60 € ; suivi — 50 €";
+        return "Par exemple : un produit et son prix, une prestation et son tarif"; }}] },
+    anciennete: { title:"Depuis quand votre activité existe-t-elle ?", single:"anciennete",
+      options:["Pas encore lancée","Moins d'un an","De 1 à 3 ans","De 3 à 10 ans","Plus de 10 ans"] },
+    canaux: { title:function(){ return launched() ? "Aujourd'hui, comment vos clients vous trouvent-ils ?" : "Où pensez-vous trouver vos premiers clients ?"; },
+      hint:"Plusieurs réponses possibles.", multi:"canaux", options:CANAUX, other:"canaux_autre" },
+    canal_principal: { title:"Lequel vous apporte le plus de clients ?", single:"canal_principal",
+      options:function(){ return arr(A.canaux).concat(["Je ne sais pas"]); } },
+    parcours: { title:function(){ return launched() ? "Quand quelqu'un souhaite acheter ou réserver, comment cela se passe-t-il concrètement ?" : "Comment vos clients pourront-ils acheter ou réserver ?"; },
+      hint:"Plusieurs réponses possibles.", multi:"parcours", options:function(){
+        var o = ["Message privé sur les réseaux","WhatsApp ou SMS","Téléphone"];
+        if (sells("Des produits")) o.push("Boutique en ligne (site, Etsy…)");
+        if (sells("Des services")) o.push("Réservation en ligne (Doctolib, Planity, Calendly…)");
+        o.push("Sur place (boutique, marché, cabinet, atelier)","E-mail ou formulaire de contact","Autre");
+        return o; }, other:"parcours_autre",
+      fields:[{id:"parcours_precisions",type:"textarea",cls:"short",label:"Précisions",opt:true,ph:"Par exemple : devis envoyé par WhatsApp, acompte demandé, lien de réservation…"}] },
+    presence: { title:"Où votre activité est-elle présente en ligne ?", hint:"Plusieurs réponses possibles.",
+      multi:"presence", options:PRESENCE, none:NONE_PRESENCE, other:"presence_autre" },
+    liens: { title:"Pouvez-vous indiquer vos comptes ou vos liens ?", hint:"Un nom de compte suffit, par exemple @monentreprise.",
+      dynfields:function(){ return onlineList().map(function(p){
+        return {id:"lien_"+p, label:p, opt:false, ph: p==="Site internet" ? "www.…" : (p.indexOf("Google")>=0 ? "Nom de la fiche ou lien" : "@…")}; }); } },
+    organisation: { title:"Qui s'occupe de votre communication aujourd'hui ?", single:"organisation",
+      options:["Je m'en occupe moi-même","Une personne de mon entourage ou de mon équipe m'aide","Un prestataire (agence, indépendant)","Personne pour le moment"] },
+    temps: { title:"Combien de temps pouvez-vous y consacrer chaque semaine ?", single:"temps",
+      options:["Moins d'une heure","1 à 2 heures","2 à 4 heures","Plus de 4 heures","Je ne sais pas encore"] },
+    difficultes: { title:"Qu'est-ce qui vous freine le plus aujourd'hui ?", hint:"Jusqu'à trois réponses.", multi:"difficultes", max:3,
+      options:["Le manque de temps","Je ne sais pas quoi publier","Mes publications touchent peu de monde","Peu de demandes ou de ventes malgré mes publications",
+        "Parler de moi ou me montrer","Des visuels qui ne me ressemblent pas","Mon offre est difficile à expliquer","Garder un rythme régulier","Les outils techniques","Autre"],
+      other:"difficultes_autre",
+      fields:[{id:"difficultes_detail",type:"textarea",cls:"short",label:"En quelques mots",opt:true,ph:"Ce qui vous pèse le plus, si vous souhaitez le préciser"}] },
+    attentes: { title:"Qu'attendez-vous en priorité de Mon Agence ?", hint:"Jusqu'à trois réponses.", multi:"attentes", max:3,
+      options:["Gagner du temps","Une stratégie claire","Des contenus prêts à publier","Une image plus professionnelle","Attirer plus de clients",
+        "Mieux présenter et vendre mes offres","Apprendre à faire moi-même","Être conseillé et rassuré dans mes choix","Autre"], other:"attentes_autre" },
+    objectif: { title:"Dans trois mois, qu'est-ce qui vous ferait dire que cet accompagnement a été utile ?",
+      hint:"Un résultat concret, un changement, un sentiment : ce qui compte pour vous.",
+      fields:[{id:"objectif",type:"textarea",label:"Votre réponse",sr:true,ph:"Par exemple : publier chaque semaine sans y passer mes soirées…"}] },
+    ressources: { title:"De quoi disposez-vous déjà ?", hint:"Plusieurs réponses possibles.", multi:"ressources",
+      options:["Un logo","Des photos de mes produits ou de mon lieu de travail","Des photos de moi","Des vidéos","Des textes (plaquette, site, présentation)"],
+      none:"Rien pour l'instant" },
+    ecran: { title:"Seriez-vous à l'aise pour apparaître dans vos contenus ?", single:"ecran",
+      options:["Oui, volontiers","Oui, avec un peu d'accompagnement","Plutôt ma voix ou mes mains, pas mon visage","Je préfère ne pas apparaître","Je ne sais pas encore"],
+      note:"Ce n'est pas une autorisation : nous en parlerons ensemble lors du rendez-vous." },
+    libre: { title:"Souhaitez-vous nous dire autre chose avant de nous rencontrer ?",
+      hint:"Une question, une inquiétude, une idée, un contexte particulier…",
+      fields:[{id:"libre",type:"textarea",label:"Votre message",sr:true,ph:"Facultatif"}],
+      note:"Merci de ne mentionner aucune information sur vos clients ou vos patients." }
+  };
+
+  var ORDER = ["identite","activite","type","offres","anciennete","canaux","canal_principal","parcours","presence","liens",
+    "organisation","temps","difficultes","attentes","objectif","ressources","ecran","libre"];
+
+  function visible(id){
+    if (id==="canal_principal") return launched() && arr(A.canaux).length >= 2;
+    if (id==="liens") return onlineList().length > 0;
+    return true;
+  }
+  function path(){ return ORDER.filter(visible); }
+  function nextOf(id){
+    if (id==="welcome") return "consent";
+    if (id==="consent") return ORDER[0];
+    var p = path(), i = p.indexOf(id);
+    if (i === -1){ i = ORDER.indexOf(id); for (var j=i+1;j<ORDER.length;j++) if (visible(ORDER[j])) return ORDER[j]; return "recap"; }
+    return i < p.length-1 ? p[i+1] : "recap";
+  }
+
+  // ---------- Navigation ----------
+  function go(id, back){
+    if (!back) history.push(current);
+    current = id; save(); render(back);
+  }
+  function goBack(){ if (history.length){ current = history.pop(); save(); render(true); } }
+
+  function progress(){
+    var p = path(), total = p.length, i;
+    var bar = document.getElementById("bar"), cnt = document.getElementById("count"), wrap = document.getElementById("barWrap");
+    var pct, label = "";
+    if (current==="welcome"||current==="consent"){ pct = 0; }
+    else if (current==="recap"){ pct = 100; label = "Relecture"; }
+    else if (current==="done"||current==="declined"){ pct = 100; }
+    else { i = p.indexOf(current); pct = Math.round((i)/total*100); label = (i+1)+" / "+total; }
+    bar.style.width = pct+"%"; wrap.setAttribute("aria-valuenow", pct); cnt.textContent = label;
+  }
+
+  // ---------- Rendus ----------
+  function render(back){
+    var main = document.getElementById("main"), foot = document.getElementById("footer");
+    main.innerHTML = ""; foot.innerHTML = "";
+    var box = el("section",{"class":"screen"+(back?" back":"")});
+    main.appendChild(box);
+    progress();
+    if (current==="welcome") return renderWelcome(box, foot);
+    if (current==="consent") return renderConsent(box, foot);
+    if (current==="recap") return renderRecap(box, foot);
+    if (current==="done") return renderDone(box, foot);
+    if (current==="declined") return renderDeclined(box, foot);
+    if (current==="badlink") return renderBadLink(box, foot);
+    renderQuestion(S[current], box, foot);
+    window.scrollTo(0,0);
+    setTimeout(function(){ var h = box.querySelector("h2"); if (h){ h.setAttribute("tabindex","-1"); h.focus({preventScroll:true}); } }, 30);
+  }
+
+  function val(x){ return typeof x === "function" ? x() : x; }
+
+  function navBar(foot, opts){
+    var nav = el("div",{"class":"nav"});
+    if (opts.back !== false && history.length) nav.appendChild(el("button",{"class":"btn ghost",type:"button","aria-label":"Question précédente",onclick:goBack,text:"←"}));
+    var b = el("button",{"class":"btn primary",type:"button",id:"next",text:opts.label||"Continuer",onclick:opts.onNext});
+    nav.appendChild(b); foot.appendChild(nav);
+    return b;
+  }
+
+  function renderWelcome(box, foot){
+    box.appendChild(el("p",{"class":"kicker",text:"Questionnaire d'accueil"}));
+    box.appendChild(el("h1",null,["Préparons votre ", el("span",{style:"white-space:nowrap",text:"rendez-vous"})]));
+    box.appendChild(el("p",{"class":"lead",text:"Ces quelques questions nous permettent de découvrir votre activité avant de vous rencontrer. Le rendez-vous pourra ainsi se concentrer sur ce qui compte pour vous."}));
+    var ul = el("ul",{"class":"facts"});
+    [["Environ 5 minutes"," · une question par écran"],["Vous pouvez revenir en arrière"," à tout moment"],["« Je ne sais pas encore »"," est une réponse tout à fait valable"]].forEach(function(f){
+      ul.appendChild(el("li",null,[el("span",{"class":"dot"}), el("span",null,[el("b",{text:f[0]}), f[1]])]));
+    });
+    box.appendChild(ul);
+    var saved = load();
+    navBar(foot,{back:false,label:"Commencer",onNext:function(){
+      if (linkOk === false){ go("badlink"); return; }
+      if(!startedAt) startedAt = new Date().toISOString(); go("consent"); }});
+    if (saved && saved.A && saved.A.prenom && saved.c && saved.c!=="welcome" && saved.c!=="done"){
+      foot.appendChild(el("div",{"class":"skip"},[el("button",{"class":"link",type:"button",text:"Reprendre là où je m'étais arrêté",onclick:function(){
+        A = saved.A; history = saved.h||[]; startedAt = saved.s; current = saved.c; render(); }})]));
+    }
+  }
+
+  function renderConsent(box, foot){
+    box.appendChild(el("h2",{text:"Vos réponses restent confidentielles"}));
+    box.appendChild(el("p",{"class":"hint",text:"Avant de commencer, voici ce que deviennent vos réponses."}));
+    var n = el("div",{"class":"notice"});
+    [["Qui en est responsable", RESPONSABLE+". Contact : "+CONTACT+"."],
+     ["À quoi elles servent","Uniquement à préparer votre rendez-vous et votre accompagnement, sur la base de votre accord. Elles ne sont ni publiées, ni vendues, ni utilisées pour de la prospection."],
+     ["Qui les lit","Oury, qui vous accompagne pendant la bêta, et, si besoin, la personne de l'équipe Mon Agence affectée à votre dossier. Des assistants d'intelligence artificielle (Claude) peuvent les analyser pour préparer l'entretien, sous le contrôle d'Oury. Elles sont enregistrées dans l'espace sécurisé de Mon Agence, dans un dossier propre à votre entreprise, accessible uniquement aux personnes autorisées."],
+     ["Outils utilisés","Supabase, qui héberge la base de données et les fichiers de Mon Agence (serveurs situés dans l'Union européenne) ; Cloudflare, qui affiche ce questionnaire ; Anthropic, éditeur de l'assistant d'intelligence artificielle Claude. Anthropic et ces prestataires peuvent traiter des données hors de l'Union européenne, notamment aux États-Unis. Aucun autre outil ne reçoit vos réponses."],
+     ["Combien de temps","Elles sont conservées "+RETENTION+"."],
+     ["Vos droits","Vous pouvez accéder à vos réponses, les corriger, en demander la suppression ou la limitation, vous opposer à leur utilisation, les récupérer, et retirer votre accord à tout moment, sans justification, en écrivant à "+CONTACT+". Vous pouvez aussi adresser une réclamation à la CNIL (cnil.fr)."]
+    ].forEach(function(r){ n.appendChild(el("div",null,[el("b",{text:r[0]}), r[1]])); });
+    box.appendChild(n);
+    box.appendChild(el("p",{"class":"alert",text:"Ne mentionnez aucune information sur vos clients ou vos patients (noms, situations, santé) : nous n'en avons pas besoin."}));
+    box.appendChild(el("p",{"class":"hint",style:"margin-bottom:16px",text:"Ce questionnaire ne vous demande aucune autorisation concernant votre image, votre voix ou vos statistiques : elles vous seront présentées séparément, lors du rendez-vous."}));
+    var opt = el("button",{"class":"opt multi",type:"button",role:"checkbox","aria-checked":A.consentement?"true":"false"},
+      [el("span",{"class":"mk"}), el("span",{text:"J'ai lu ces informations et j'accepte que mes réponses servent à préparer mon accompagnement."})]);
+    opt.addEventListener("click",function(){ A.consentement = !A.consentement; opt.setAttribute("aria-checked", A.consentement?"true":"false"); b.disabled = !A.consentement; save(); });
+    box.appendChild(opt);
+    var b = navBar(foot,{label:"Continuer",onNext:function(){ if (A.consentement){ A.consentement_le = new Date().toISOString(); go(nextOf("consent")); } }});
+    b.disabled = !A.consentement;
+    foot.appendChild(el("div",{"class":"skip"},[el("button",{"class":"link",type:"button",text:"Je préfère en parler lors du rendez-vous",onclick:function(){ go("declined"); }})]));
+  }
+
+  function renderQuestion(q, box, foot){
+    box.appendChild(el("h2",{text:val(q.title)}));
+    if (q.hint) box.appendChild(el("p",{"class":"hint",text:val(q.hint)}));
+    var err = el("p",{"class":"err",role:"alert"});
+    var autoAdvance = false;
+
+    if (q.single){
+      var list = el("div",{"class":"options",role:"radiogroup","aria-label":val(q.title)});
+      val(q.options).forEach(function(o){
+        var b = el("button",{"class":"opt",type:"button",role:"radio","aria-checked":A[q.single]===o?"true":"false"},[el("span",{"class":"mk"}), el("span",{text:o})]);
+        b.addEventListener("click",function(){
+          A[q.single] = o; save();
+          list.querySelectorAll(".opt").forEach(function(x){ x.setAttribute("aria-checked", x===b?"true":"false"); });
+          setTimeout(function(){ go(nextOf(current)); }, 220);
+        });
+        list.appendChild(b);
+      });
+      box.appendChild(list); autoAdvance = true;
+    }
+
+    if (q.multi){
+      var key = q.multi; if (!Array.isArray(A[key])) A[key] = [];
+      var mlist = el("div",{"class":"options",role:"group","aria-label":val(q.title)});
+      var opts = val(q.options).slice(); if (q.none) opts.push(q.none);
+      var otherWrap = null, otherInput = null;
+      function refresh(){
+        mlist.querySelectorAll(".opt").forEach(function(x){
+          var v = x.getAttribute("data-v"), on = A[key].indexOf(v) >= 0;
+          x.setAttribute("aria-checked", on?"true":"false");
+          var full = q.max && A[key].length >= q.max && !on;
+          x.setAttribute("aria-disabled", full ? "true":"false");
+        });
+        if (otherWrap) otherWrap.style.display = A[key].indexOf("Autre")>=0 ? "block":"none";
+      }
+      opts.forEach(function(o){
+        var b = el("button",{"class":"opt multi",type:"button",role:"checkbox","data-v":o},[el("span",{"class":"mk"}), el("span",{text:o})]);
+        b.addEventListener("click",function(){
+          var i = A[key].indexOf(o);
+          if (i>=0) A[key].splice(i,1);
+          else {
+            if (q.max && A[key].length >= q.max){ err.textContent = "Trois réponses au maximum : retirez-en une pour en choisir une autre."; return; }
+            if (o===q.none) A[key] = [];
+            else if (q.none){ var j = A[key].indexOf(q.none); if (j>=0) A[key].splice(j,1); }
+            A[key].push(o);
+          }
+          err.textContent = ""; save(); refresh();
+          if (o==="Autre" && A[key].indexOf("Autre")>=0 && otherInput) setTimeout(function(){ otherInput.focus(); }, 60);
+        });
+        mlist.appendChild(b);
+      });
+      box.appendChild(mlist);
+      if (q.other){
+        otherInput = el("input",{type:"text",maxlength:"200","aria-label":"Précisez",placeholder:"Précisez"});
+        otherInput.value = A[q.other]||"";
+        otherInput.addEventListener("input",function(){ A[q.other] = otherInput.value; save(); });
+        otherWrap = el("div",{"class":"other"},[otherInput]);
+        box.appendChild(otherWrap);
+      }
+      refresh();
+    }
+
+    var fields = (q.fields||[]).concat(q.dynfields ? q.dynfields() : []);
+    var firstInput = null;
+    fields.forEach(function(f){
+      var id = "f_"+f.id.replace(/[^a-z0-9]/gi,"_");
+      var lab = el("label",{"class":"f"+(f.sr?" sr":""),"for":id},[val(f.label), f.opt ? el("span",{text:" — facultatif"}) : null]);
+      var input = f.type==="textarea" ? el("textarea",{id:id,maxlength:"2000","class":f.cls||null}) : el("input",{type:"text",id:id,maxlength:"300",autocomplete:f.auto||"off"});
+      if (f.ph) input.setAttribute("placeholder", val(f.ph));
+      if (f.req) input.setAttribute("aria-required","true");
+      input.value = A[f.id]||"";
+      input.addEventListener("input",function(){ A[f.id] = input.value; save(); if (f.req) nb.disabled = !input.value.trim(); });
+      if (input.tagName==="INPUT") input.addEventListener("keydown",function(e){ if (e.key==="Enter"){ e.preventDefault(); nb.click(); } });
+      box.appendChild(lab); box.appendChild(input);
+      if (!firstInput) firstInput = input;
+    });
+    if (q.note) box.appendChild(el("p",{"class":"note",text:q.note}));
+    box.appendChild(el("input",{"class":"hp",type:"text",tabindex:"-1","aria-hidden":"true",autocomplete:"off",name:"site_web",id:"hp"}));
+    box.appendChild(err);
+
+    var nb = navBar(foot,{label: autoAdvance ? "Passer" : "Continuer", onNext:function(){
+      var hp = document.getElementById("hp"); if (hp && hp.value) A._hp = hp.value;
+      var missing = fields.filter(function(f){ return f.req && !(A[f.id]||"").trim(); });
+      if (missing.length){ err.textContent = "Indiquez au moins votre prénom pour continuer."; return; }
+      if (autoAdvance && !A[q.single]) A[q.single] = "";
+      go(nextOf(current));
+    }});
+    if (autoAdvance){ nb.className = "btn ghost"; nb.style.flex = "1"; if (A[q.single]) nb.textContent = "Continuer"; }
+    if (fields.some(function(f){return f.req;})) nb.disabled = !fields.filter(function(f){return f.req;}).every(function(f){ return (A[f.id]||"").trim(); });
+    if (firstInput && !q.single && !q.multi && window.innerWidth > 700) setTimeout(function(){ firstInput.focus(); }, 60);
+  }
+
+  // ---------- Récapitulatif ----------
+  function list(x, other){ var a = arr(x).map(function(v){ return v==="Autre" && other ? "Autre : "+other : v; }); return a.join(" · "); }
+  function liens(){ return Object.keys(A).filter(function(k){return k.indexOf("lien_")===0 && (A[k]||"").trim() && arr(A.presence).indexOf(k.slice(5))>=0;})
+      .map(function(k){ return k.slice(5)+" : "+A[k].trim(); }).join("\n"); }
+  function recapRows(){
+    return [
+      ["identite","Vous", [A.prenom, A.nom].filter(Boolean).join(" ") + (A.entreprise ? " — "+A.entreprise : "")],
+      ["activite","Votre activité", [A.activite, A.lieu ? "Lieu : "+A.lieu : ""].filter(Boolean).join("\n")],
+      ["type","Vous proposez", A.type],
+      ["offres","Offres et prix", A.offres],
+      ["anciennete","Ancienneté", A.anciennete],
+      ["canaux", launched() ? "Comment vos clients vous trouvent" : "Premiers clients", list(A.canaux, A.canaux_autre)],
+      ["canal_principal","Principale source de clients", visible("canal_principal") ? A.canal_principal : ""],
+      ["parcours","Achat ou réservation", [list(A.parcours, A.parcours_autre), A.parcours_precisions].filter(Boolean).join("\n")],
+      ["presence","Présence en ligne", list(A.presence, A.presence_autre)],
+      ["liens","Comptes et liens", visible("liens") ? liens() : ""],
+      ["organisation","Votre communication", A.organisation],
+      ["temps","Temps disponible", A.temps],
+      ["difficultes","Ce qui vous freine", [list(A.difficultes, A.difficultes_autre), A.difficultes_detail].filter(Boolean).join("\n")],
+      ["attentes","Vos attentes", list(A.attentes, A.attentes_autre)],
+      ["objectif","Dans trois mois", A.objectif],
+      ["ressources","Ressources disponibles", list(A.ressources)],
+      ["ecran","À l'écran", A.ecran],
+      ["libre","Autre chose", A.libre]
+    ].filter(function(r){ return visible(r[0]); });
+  }
+
+  function renderRecap(box, foot){
+    box.appendChild(el("h2",{text:"Relisez avant d'envoyer"}));
+    box.appendChild(el("p",{"class":"hint",text:"Vous pouvez modifier chaque réponse. Rien n'est envoyé avant de toucher « Envoyer mes réponses »."}));
+    var dl = el("dl",{"class":"recap"});
+    recapRows().forEach(function(r){
+      var dd = el("dd",{text: (r[2]||"").trim() || "Sans réponse"}); if (!(r[2]||"").trim()) dd.className = "empty";
+      dl.appendChild(el("div",{"class":"row"},[el("div",null,[el("dt",{text:r[1]}), dd]),
+        el("button",{"class":"edit",type:"button","aria-label":"Modifier : "+r[1],text:"Modifier",onclick:function(){ go(r[0]); }})]));
+    });
+    box.appendChild(dl);
+    var err = el("p",{"class":"err",role:"alert"}); box.appendChild(err);
+    var b = navBar(foot,{label:"Envoyer mes réponses",onNext:function(){ submit(b, err); }});
+  }
+
+  function payload(){
+    var clean = {};
+    Object.keys(A).forEach(function(k){ if (k.charAt(0)!=="_") clean[k] = A[k]; });
+    // ne transmet que les liens des présences cochées, et rien des écrans masqués
+    Object.keys(clean).forEach(function(k){ if (k.indexOf("lien_")===0 && arr(A.presence).indexOf(k.slice(5))<0) delete clean[k]; });
+    if (!visible("canal_principal")) delete clean.canal_principal;
+    if (!A._sid) { A._sid = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2,12); save(); }
+    return { version:VERSION, code:code, submissionId:A._sid, startedAt:startedAt, submittedAt:new Date().toISOString(),
+      answers:clean, recap:recapRows().map(function(r){ return {id:r[0], label:r[1], value:(r[2]||"").trim()}; }), hp:A._hp||"" };
+  }
+
+  function submit(b, err){
+    if (b.disabled) return;
+    b.disabled = true; b.innerHTML = ""; b.appendChild(el("span",{"class":"spin"})); b.appendChild(document.createTextNode("Envoi en cours…"));
+    err.textContent = "";
+    var data = payload();
+    var settled = false;
+    var timer = setTimeout(function(){ ko({error:"délai"}); }, 45000);
+    function ok(){ if (settled === "ok") return; settled = "ok"; clearTimeout(timer); go("done"); clearStore(); }
+    function ko(e){
+      if (settled === "ok") return; settled = "ko"; clearTimeout(timer);
+      b.disabled = false; b.textContent = "Réessayer l'envoi";
+      err.textContent = (e && e.error === "lien")
+        ? "Ce lien n'est pas reconnu : vos réponses n'ont pas été envoyées, mais elles restent sur ce téléphone. Prévenez Oury par WhatsApp : il vous enverra le bon lien."
+        : "L'envoi n'a pas abouti. Vos réponses ne sont pas perdues : elles restent sur ce téléphone. Vérifiez votre connexion, puis touchez « Réessayer l'envoi ». Si le problème persiste, prévenez Oury par WhatsApp.";
+      if (window.console) console.error(e);
+    }
+    if (window.google && google.script && google.script.run){
+      google.script.run.withSuccessHandler(function(r){ (r && r.ok) ? ok() : ko(r); }).withFailureHandler(function(e){ ko({error:"technique", detail:String(e)}); }).submit(data);
+    } else {
+      // Aperçu local : aucune donnée n'est envoyée.
+      window.__lastPayload = data; if (window.console) console.log("APERÇU — réponses non envoyées", data);
+      if (window.__simulateFailure) setTimeout(function(){ ko({error:"technique"}); }, 400);
+      else setTimeout(ok, 500);
+    }
+  }
+
+  function renderDone(box, foot){
+    var seal = el("div",{"class":"seal",html:'<svg width="56" height="56" viewBox="0 0 30 30" aria-hidden="true"><g fill="none" stroke="#2F5D50" stroke-width="1.6" stroke-linecap="round"><path d="M2 9V2h7M21 2h7v7M28 21v7h-7M9 28H2v-7"/><path d="M10 15.5l3.2 3.2L20.5 11"/></g></svg>'});
+    box.className += " done"; box.appendChild(seal);
+    box.appendChild(el("h1",{text:"Merci"+(A.prenom ? " "+A.prenom.trim() : "")+", vos réponses sont bien arrivées."}));
+    box.appendChild(el("p",{"class":"lead",text:"Nous les lirons avec attention avant notre rendez-vous, pour partir de ce que vous nous avez déjà confié."}));
+    var tips = el("ul",{"class":"facts"});
+    if (sells("Des produits")) tips.appendChild(el("li",null,[el("span",{"class":"dot"}), el("span",{text:"Si possible, apportez quelques produits : nous pourrons les photographier ensemble."})]));
+    tips.appendChild(el("li",null,[el("span",{"class":"dot"}), el("span",{text:"Une plaquette, vos tarifs ou quelques photos existantes ? Vous pouvez les apporter ou les envoyer à Oury."})]));
+    box.appendChild(tips);
+    box.appendChild(el("p",{"class":"hint",style:"margin-top:22px",text:"Vous pouvez fermer cette page."}));
+    history = [];
+  }
+
+  function renderBadLink(box, foot){
+    box.appendChild(el("h2",{text:"Ce lien semble incomplet"}));
+    box.appendChild(el("p",{"class":"lead",text:"Le questionnaire ne peut pas être ouvert avec ce lien. Merci d'utiliser le lien exact reçu par WhatsApp, ou de prévenir Oury : il vous en enverra un nouveau."}));
+    box.appendChild(el("p",{"class":"hint",style:"margin-top:14px",text:"Aucune réponse n'a été enregistrée."}));
+  }
+
+  function renderDeclined(box, foot){
+    box.appendChild(el("h2",{text:"C'est entendu."}));
+    box.appendChild(el("p",{"class":"lead",text:"Aucune réponse n'a été enregistrée. Nous ferons connaissance directement lors du rendez-vous."}));
+    box.appendChild(el("p",{"class":"hint",style:"margin-top:14px",text:"Vous pouvez fermer cette page, ou revenir en arrière si vous changez d'avis."}));
+    A = {}; clearStore();
+    navBar(foot,{label:"Revenir au questionnaire",onNext:function(){ history = []; go("welcome", true); }});
+  }
+
+  // ---------- Démarrage ----------
+  function checkCode(){
+    if (!code){ linkOk = false; if (current!=="welcome") go("badlink"); return; }
+    if (window.google && google.script && google.script.run){
+      google.script.run.withSuccessHandler(function(r){ linkOk = !!(r && r.ok); if (!linkOk && current!=="done") go("badlink"); })
+        .withFailureHandler(function(){ linkOk = null; }).checkLink(code);
+    } else { linkOk = true; }
+  }
+  function start(){
+    render();
+    try{
+      if (window.google && google.script && google.script.url){
+        google.script.url.getLocation(function(loc){ code = (loc.parameter && loc.parameter.acces) ? String(loc.parameter.acces).slice(0,40) : ""; checkCode(); });
+      } else {
+        var m = /[?&]acces=([^&]+)/.exec(location.search); code = m ? decodeURIComponent(m[1]).slice(0,40) : ""; checkCode();
+      }
+    }catch(e){}
+  }
+  start();
+})();
+</script>
+</body>
+</html>
