@@ -141,9 +141,12 @@
       checkLink:function(code){ appel("ouvrir_questionnaire", {_jeton:code}).then(function(r){ ok({ok: r && (r.etat === "ouvert" || r.etat === "deja_recu")}); }, ko); },
       submit:function(data){
         var jeton = (/[?&]acces=([^&]+)/.exec(location.search) || [])[1] || cfg.jeton || "";
-        appel("soumettre_questionnaire", {_jeton: decodeURIComponent(jeton), _identifiant_envoi: data.submissionId,
-          _nom_declare: (data.answers && data.answers.entreprise) || "", _contenu: data})
-        .then(function(r){ ok(r && (r.etat === "recu" || r.etat === "deja_recu") ? {ok:true} : {ok:false, error: r && r.etat === "invalide" ? "lien" : "technique"}); }, ko);
+        // Réception automatique (08/12) : enregistrement unique, alimentation du dossier, notification et prédiagnostic côté serveur.
+        data.code = decodeURIComponent(jeton);
+        (cfg.simuler ? cfg.simuler("envoyer", data) : fetch(cfg.url + "/functions/v1/questionnaire", { method:"POST",
+          headers:{ "apikey":cfg.cle, "Content-Type":"application/json" }, body: JSON.stringify({ action:"envoyer", data:data }) })
+          .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }))
+        .then(function(r){ ok(r && r.ok ? {ok:true, ref:r.ref} : {ok:false, error: (r && r.error) || "technique"}); }, ko);
       }
     };
     return o;
@@ -344,7 +347,7 @@
     [["Qui en est responsable", RESPONSABLE+". Contact : "+CONTACT+"."],
      ["À quoi elles servent","Uniquement à préparer votre rendez-vous et votre accompagnement, sur la base de votre accord. Elles ne sont ni publiées, ni vendues, ni utilisées pour de la prospection."],
      ["Qui les lit","Oury, qui vous accompagne pendant la bêta, et, si besoin, la personne de l'équipe Mon Agence affectée à votre dossier. Des assistants d'intelligence artificielle (Claude) peuvent les analyser pour préparer l'entretien, sous le contrôle d'Oury. Elles sont enregistrées dans l'espace sécurisé de Mon Agence, dans un dossier propre à votre entreprise, accessible uniquement aux personnes autorisées."],
-     ["Outils utilisés","Supabase, qui héberge la base de données et les fichiers de Mon Agence (serveurs situés dans l'Union européenne) ; Cloudflare, qui affiche ce questionnaire ; Anthropic, éditeur de l'assistant d'intelligence artificielle Claude. Anthropic et ces prestataires peuvent traiter des données hors de l'Union européenne, notamment aux États-Unis. Aucun autre outil ne reçoit vos réponses."],
+     ["Outils utilisés","Supabase, qui héberge la base de données et les fichiers de Mon Agence (serveurs situés dans l'Union européenne) ; OVHcloud, qui affiche ce questionnaire (serveurs en France) ; Anthropic, éditeur de l'assistant d'intelligence artificielle Claude. Anthropic et ces prestataires peuvent traiter des données hors de l'Union européenne, notamment aux États-Unis. Aucun autre outil ne reçoit vos réponses."],
      ["Combien de temps","Elles sont conservées "+RETENTION+"."],
      ["Vos droits","Vous pouvez accéder à vos réponses, les corriger, en demander la suppression ou la limitation, vous opposer à leur utilisation, les récupérer, et retirer votre accord à tout moment, sans justification, en écrivant à "+CONTACT+". Vous pouvez aussi adresser une réclamation à la CNIL (cnil.fr)."]
     ].forEach(function(r){ n.appendChild(el("div",null,[el("b",{text:r[0]}), r[1]])); });
