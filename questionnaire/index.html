@@ -138,7 +138,7 @@
     var o = {
       withSuccessHandler:function(f){ ok = f; return o; },
       withFailureHandler:function(f){ ko = f; return o; },
-      checkLink:function(code){ appel("ouvrir_questionnaire", {_jeton:code}).then(function(r){ ok({ok: r && (r.etat === "ouvert" || r.etat === "deja_recu")}); }, ko); },
+      checkLink:function(code){ appel("ouvrir_questionnaire", {_jeton:code}).then(function(r){ if (r && r.prenom) window.MA_PRENOM = String(r.prenom).slice(0, 40); ok({ok: r && (r.etat === "ouvert" || r.etat === "deja_recu")}); }, ko); },
       submit:function(data){
         var jeton = (/[?&]acces=([^&]+)/.exec(location.search) || [])[1] || cfg.jeton || "";
         // Réception automatique (08/12) : enregistrement unique, alimentation du dossier, notification et prédiagnostic côté serveur.
@@ -157,7 +157,7 @@
 <script>
 (function(){
   "use strict";
-  var VERSION = "Q-ACCUEIL V1.2 bêta — 2026-12-02";
+  var VERSION = "Q-ACCUEIL V1.3 bêta — 2026-12-11";
   var STORE = "monagence-q-accueil-v1";
   var CONTACT = "bonjour@lesodacieuses.fr";
   var RESPONSABLE = "Les Odacieuses, qui proposent Mon Agence"; // décision d'Oury du 02/12/2026
@@ -240,6 +240,20 @@
         "Parler de moi ou me montrer","Des visuels qui ne me ressemblent pas","Mon offre est difficile à expliquer","Garder un rythme régulier","Les outils techniques","Autre"],
       other:"difficultes_autre",
       fields:[{id:"difficultes_detail",type:"textarea",cls:"short",label:"En quelques mots",opt:true,ph:"Ce qui vous pèse le plus, si vous souhaitez le préciser"}] },
+    // V1.3 (recette du 11/12/2026) : volet financier recentré sur quatre questions, besoins explicites (REC-015, REC-016).
+    finances: { title:"Parlons chiffres, simplement.", hint:"Des ordres de grandeur suffisent. Laissez vide ce que vous ne savez pas : c'est tout à fait normal.",
+      fields:[{id:"ca_actuel",label:"Quel chiffre d'affaires réalisez-vous actuellement ? Précisez par mois ou par an.",opt:true,ph:"Ex. : 2 000 € par mois"},
+              {id:"ca_objectif",label:"Quel chiffre d'affaires souhaitez-vous atteindre, et d'ici quand ?",opt:true,ph:"Ex. : 4 000 € par mois d'ici un an"},
+              {id:"marge",label:"Quelle est votre marge actuelle, si vous la connaissez ?",opt:true,ph:"Ex. : 40 % (sinon, laissez vide)"}] },
+    marge_souhait: { title:"Concernant votre marge, vous souhaitez plutôt…", single:"marge_souhait",
+      options:["L'augmenter","La maintenir","Je ne connais pas ma marge","Je ne sais pas encore"] },
+    besoins: { title:"Qu'attendez-vous de Mon Agence ?", hint:"Plusieurs réponses possibles. Vous ne savez pas exactement ? Choisissez « Être orientée » : c'est notre rôle.",
+      multi:"besoins", options:["Orientation stratégique et commerciale","Développer mes ventes","Clarifier mes offres et mon positionnement","Un audit ou un diagnostic indépendant",
+        "Créer ou refaire mon site internet","Créer ou améliorer mon identité visuelle","Des contenus prêts à publier sur les réseaux sociaux","Des supports de communication et d'impression",
+        "Être orientée : je ne sais pas précisément ce dont j'ai besoin"],
+      fields:[{id:"besoins_precisions",type:"textarea",cls:"short",label:"Dites-le avec vos mots",opt:true,ph:"Ce que vous aimeriez vraiment voir changer"}] },
+    besoin_prioritaire: { title:"Et si vous ne deviez en garder qu'un, en priorité ?", single:"besoin_prioritaire",
+      options:function(){ return arr(A.besoins); } },
     attentes: { title:"Qu'attendez-vous en priorité de Mon Agence ?", hint:"Jusqu'à trois réponses.", multi:"attentes", max:3,
       options:["Gagner du temps","Une stratégie claire","Des contenus prêts à publier","Une image plus professionnelle","Attirer plus de clients",
         "Mieux présenter et vendre mes offres","Apprendre à faire moi-même","Être conseillé et rassuré dans mes choix","Autre"], other:"attentes_autre" },
@@ -259,11 +273,14 @@
   };
 
   var ORDER = ["identite","activite","type","offres","anciennete","canaux","canal_principal","parcours","presence","liens",
-    "organisation","temps","difficultes","attentes","objectif","ressources","ecran","libre"];
+    "organisation","temps","difficultes","besoins","besoin_prioritaire","finances","marge_souhait","objectif","ressources","ecran","libre"];
 
   function visible(id){
     if (id==="canal_principal") return launched() && arr(A.canaux).length >= 2;
     if (id==="liens") return onlineList().length > 0;
+    if (id==="besoin_prioritaire") return arr(A.besoins).length >= 2;
+    if (id==="marge_souhait") return launched();
+    if (id==="finances") return launched();
     return true;
   }
   function path(){ return ORDER.filter(visible); }
@@ -322,11 +339,11 @@
   }
 
   function renderWelcome(box, foot){
-    box.appendChild(el("p",{"class":"kicker",text:"Questionnaire d'accueil"}));
+    box.appendChild(el("p",{"class":"kicker",text: window.MA_PRENOM ? "Bienvenue " + window.MA_PRENOM : "Questionnaire d'accueil"}));
     box.appendChild(el("h1",null,["Préparons votre ", el("span",{style:"white-space:nowrap",text:"rendez-vous"})]));
     box.appendChild(el("p",{"class":"lead",text:"Ces quelques questions nous permettent de découvrir votre activité avant de vous rencontrer. Le rendez-vous pourra ainsi se concentrer sur ce qui compte pour vous."}));
     var ul = el("ul",{"class":"facts"});
-    [["Environ 5 minutes"," · une question par écran"],["Vous pouvez revenir en arrière"," à tout moment"],["« Je ne sais pas encore »"," est une réponse tout à fait valable"]].forEach(function(f){
+    [["Environ 10 à 15 minutes"," · une question par écran"],["Répondez à voix haute si vous préférez"," : touchez le micro de votre clavier et parlez naturellement"],["Vous pouvez revenir en arrière"," à tout moment, et « Je ne sais pas encore » est une réponse valable"]].forEach(function(f){
       ul.appendChild(el("li",null,[el("span",{"class":"dot"}), el("span",null,[el("b",{text:f[0]}), f[1]])]));
     });
     box.appendChild(ul);
@@ -436,6 +453,7 @@
       input.addEventListener("input",function(){ A[f.id] = input.value; save(); if (f.req) nb.disabled = !input.value.trim(); });
       if (input.tagName==="INPUT") input.addEventListener("keydown",function(e){ if (e.key==="Enter"){ e.preventDefault(); nb.click(); } });
       box.appendChild(lab); box.appendChild(input);
+      if (f.type==="textarea") box.appendChild(el("p",{"class":"note",text:"Astuce : touchez le micro de votre clavier pour répondre à voix haute, avec vos propres mots."}));
       if (!firstInput) firstInput = input;
     });
     if (q.note) box.appendChild(el("p",{"class":"note",text:q.note}));
@@ -473,7 +491,8 @@
       ["organisation","Votre communication", A.organisation],
       ["temps","Temps disponible", A.temps],
       ["difficultes","Ce qui vous freine", [list(A.difficultes, A.difficultes_autre), A.difficultes_detail].filter(Boolean).join("\n")],
-      ["attentes","Vos attentes", list(A.attentes, A.attentes_autre)],
+      ["besoins","Vos besoins", [list(A.besoins), A.besoin_prioritaire && arr(A.besoins).length >= 2 ? "En priorité : "+A.besoin_prioritaire : "", A.besoins_precisions].filter(Boolean).join("\n")],
+      ["finances","Vos chiffres", [A.ca_actuel ? "Aujourd'hui : "+A.ca_actuel : "", A.ca_objectif ? "Objectif : "+A.ca_objectif : "", A.marge ? "Marge : "+A.marge : "", A.marge_souhait ? "Marge : "+A.marge_souhait.toLowerCase() : ""].filter(Boolean).join("\n")],
       ["objectif","Dans trois mois", A.objectif],
       ["ressources","Ressources disponibles", list(A.ressources)],
       ["ecran","À l'écran", A.ecran],
@@ -525,7 +544,10 @@
     if (window.google && google.script && google.script.run){
       google.script.run.withSuccessHandler(function(r){ (r && r.ok) ? ok() : ko(r); }).withFailureHandler(function(e){ ko({error:"technique", detail:String(e)}); }).submit(data);
     } else {
-      // Aperçu local : aucune donnée n'est envoyée.
+      // REC-004 (11/12/2026) : sans service d'envoi configuré, aucune confirmation de réussite n'est affichée en ligne.
+      // La simulation ne reste possible qu'en aperçu de développement local (fichier ou machine locale).
+      var local = location.protocol === "file:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+      if (!local){ ko({error:"technique", detail:"service d'envoi non configuré"}); return; }
       window.__lastPayload = data; if (window.console) console.log("APERÇU — réponses non envoyées", data);
       if (window.__simulateFailure) setTimeout(function(){ ko({error:"technique"}); }, 400);
       else setTimeout(ok, 500);
@@ -563,7 +585,7 @@
   function checkCode(){
     if (!code){ linkOk = false; if (current!=="welcome") go("badlink"); return; }
     if (window.google && google.script && google.script.run){
-      google.script.run.withSuccessHandler(function(r){ linkOk = !!(r && r.ok); if (!linkOk && current!=="done") go("badlink"); })
+      google.script.run.withSuccessHandler(function(r){ linkOk = !!(r && r.ok); if (!linkOk && current!=="done") go("badlink"); else if (current==="welcome" && window.MA_PRENOM) render(); })
         .withFailureHandler(function(){ linkOk = null; }).checkLink(code);
     } else { linkOk = true; }
   }
