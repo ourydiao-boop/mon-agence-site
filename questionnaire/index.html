@@ -96,6 +96,33 @@
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .spin{display:inline-block;width:16px;height:16px;border:2px solid rgba(246,242,235,.4);border-top-color:var(--papier);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px;margin-right:8px}
   @keyframes sp{to{transform:rotate(360deg)}}
+  /* Étape « Vos documents » (16/12/2026) */
+  .drop{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;border:2px dashed var(--encre-12);border-radius:18px;
+    padding:22px 16px;background:var(--carte);transition:border-color .15s,background .15s}
+  .drop.over{border-color:var(--sauge);background:var(--sauge-08)}
+  .drop b{font-size:16px}
+  .drop small{font-size:13.5px;color:var(--encre-50)}
+  .pick{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
+  .pick .btn{flex:none;padding:12px 18px;min-height:46px;font-size:15px}
+  .btn.soft{background:var(--encre);color:var(--papier)}
+  .cam{display:none}
+  @media (pointer:coarse){.cam{display:inline-flex;align-items:center}}
+  .files{list-style:none;display:grid;gap:8px;margin-top:14px}
+  .file{background:var(--carte);border:1px solid var(--encre-12);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center}
+  .file .th{width:44px;height:44px;border-radius:8px;background:var(--encre-06);display:grid;place-items:center;overflow:hidden;font-size:11px;font-weight:700;color:var(--encre-50)}
+  .file .th img{width:100%;height:100%;object-fit:cover}
+  .file .nm{font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .file .st{font-size:13px;color:var(--encre-50)}
+  .file .st.ko{color:var(--brique);font-weight:600;white-space:normal}
+  .file .st.ok{color:var(--sauge);font-weight:600}
+  .file .pg{height:4px;background:var(--encre-12);border-radius:4px;margin-top:6px;overflow:hidden}
+  .file .pg i{display:block;height:100%;background:var(--sauge);transition:width .2s}
+  .file .act{display:flex;gap:4px}
+  .file .act button{background:none;border:0;font:inherit;font-size:13.5px;font-weight:700;color:var(--sauge);cursor:pointer;padding:6px}
+  .file .act button.rm{color:var(--encre-50)}
+  .quota{font-size:13px;color:var(--encre-50);margin-top:10px}
+  .rgpd{margin-top:18px;font-size:13px;color:var(--encre-70);background:var(--carte);border:1px solid var(--encre-12);border-radius:12px;padding:12px 14px}
+  .rgpd b{color:var(--encre)}
   @media (min-width:700px){body{font-size:17.5px} h1{font-size:34px} h2{font-size:26px} main{padding-top:40px}}
 </style>
 </head>
@@ -103,14 +130,14 @@
 <div class="app">
   <header>
     <div class="top">
-      <div class="brand" aria-label="Mon Agence, par Les Odacieuses">
+      <div class="brand" aria-label="Mon Agence">
         <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
           <g fill="none" stroke="#1B1A22" stroke-width="2" stroke-linecap="round">
             <path d="M2 9V2h7M21 2h7v7M28 21v7h-7M9 28H2v-7"/>
           </g>
           <circle cx="15" cy="15" r="3" fill="#2F5D50"/>
         </svg>
-        <div>Mon Agence<small>par Les Odacieuses</small></div>
+        <div>Mon Agence</div>
       </div>
       <div class="count" id="count" aria-live="polite"></div>
     </div>
@@ -273,7 +300,7 @@
   };
 
   var ORDER = ["identite","activite","type","offres","anciennete","canaux","canal_principal","parcours","presence","liens",
-    "organisation","temps","difficultes","besoins","besoin_prioritaire","finances","marge_souhait","objectif","ressources","ecran","libre"];
+    "organisation","temps","difficultes","besoins","besoin_prioritaire","finances","marge_souhait","objectif","ressources","documents","ecran","libre"];
 
   function visible(id){
     if (id==="canal_principal") return launched() && arr(A.canaux).length >= 2;
@@ -323,6 +350,8 @@
     if (current==="done") return renderDone(box, foot);
     if (current==="declined") return renderDeclined(box, foot);
     if (current==="badlink") return renderBadLink(box, foot);
+    if (current==="documents"){ renderDocuments(box, foot); window.scrollTo(0,0);
+      setTimeout(function(){ var h = box.querySelector("h2"); if (h){ h.setAttribute("tabindex","-1"); h.focus({preventScroll:true}); } }, 30); return; }
     renderQuestion(S[current], box, foot);
     window.scrollTo(0,0);
     setTimeout(function(){ var h = box.querySelector("h2"); if (h){ h.setAttribute("tabindex","-1"); h.focus({preventScroll:true}); } }, 30);
@@ -472,6 +501,226 @@
     if (firstInput && !q.single && !q.multi && window.innerWidth > 700) setTimeout(function(){ firstInput.focus(); }, 60);
   }
 
+  // ---------- Documents joints (16/12/2026) ----------
+  // Étape facultative. Aucun envoi anonyme direct dans le stockage : pour chaque fichier, la page demande à la fonction
+  // « questionnaire » une URL signée À USAGE UNIQUE (jeton d'envoi de 30 min lié à ce lien et à cet envoi). Les fichiers
+  // arrivent dans une zone « à vérifier » ; le serveur contrôle leur type réel et leur taille.
+  var DOC_EXT = {jpg:"photo",jpeg:"photo",png:"photo",webp:"photo",heic:"photo",heif:"photo",pdf:"document",mp4:"video",m4v:"video",mov:"video"};
+  var DOC_ACCEPT = ".jpg,.jpeg,.png,.webp,.heic,.heif,.pdf,.mp4,.m4v,.mov,image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf,video/mp4,video/quicktime";
+  var MO = 1024*1024;
+  var DOCS = { jeton:null, limites:{ max_fichiers:12, max_octets:150*MO, par_categorie:{photo:20*MO, document:20*MO, video:50*MO} },
+               liste:[], ouvert:false, indispo:false, file:false, rendu:null };
+  var VIDEO_MAX_S = 120;
+  function docsRecus(){ return DOCS.liste.filter(function(f){ return f.statut === "ok"; }); }
+  function docsEnCours(){ return DOCS.liste.some(function(f){ return f.statut === "attente" || f.statut === "envoi"; }); }
+  function docsResume(){ var r = docsRecus(); return r.length ? r.length + " document" + (r.length>1?"s":"") + " : " + r.map(function(f){ return f.nom; }).join(", ") : ""; }
+  function mo(o){ return o < MO ? Math.max(1, Math.round(o/1024)) + " Ko" : (o/MO).toFixed(o < 10*MO ? 1 : 0).replace(".", ",") + " Mo"; }
+  function cfgQ(){ return window.MA_CONFIG || {}; }
+  function simule(){ var c = cfgQ(); return !!c.simuler || (!c.url && (location.protocol === "file:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))); }
+  function appelDepot(action, corps){
+    corps.action = action;
+    if (simule()) return new Promise(function(ok){ setTimeout(function(){
+      if (action === "depot_ouvrir") ok({ok:true, depot:"apercu", documents:[], limites:DOCS.limites});
+      else if (action === "depot_preparer") ok({ok:true, document:"apercu-"+Math.random().toString(36).slice(2), url:"apercu", type:""});
+      else ok({ok:true, statut:"a_verifier"}); }, 250); });
+    var c = cfgQ();
+    return fetch(c.url + "/functions/v1/questionnaire", { method:"POST", headers:{ "apikey":c.cle, "Content-Type":"application/json" }, body: JSON.stringify(corps) })
+      .then(function(r){ if (!r.ok && r.status !== 400) throw new Error("HTTP " + r.status); return r.json(); });
+  }
+  function ouvrirDepot(){
+    if (DOCS.ouvert) return Promise.resolve(true);
+    if (!A._sid){ A._sid = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2,12); save(); }
+    return appelDepot("depot_ouvrir", { jeton: code, submissionId: A._sid }).then(function(r){
+      if (!r || !r.ok){ DOCS.indispo = r && r.error === "soumis" ? "soumis" : (r && r.error) || "technique"; return false; }
+      DOCS.jeton = r.depot; DOCS.ouvert = true; DOCS.indispo = false;
+      if (r.limites) DOCS.limites = r.limites;
+      (r.documents || []).forEach(function(d){
+        if (DOCS.liste.some(function(f){ return f.document === d.id; })) return;
+        DOCS.liste.push({ cle:d.id, document:d.id, nom:d.nom, taille:d.taille, categorie:d.categorie, pct:100,
+          statut: d.statut === "a_verifier" ? "ok" : "erreur", erreur: d.statut === "a_verifier" ? "" : "Envoi interrompu : retirez-le puis ajoutez-le de nouveau." });
+      });
+      return true;
+    }, function(){ DOCS.indispo = "technique"; return false; });
+  }
+  function rafraichirDocs(){ if (DOCS.rendu) DOCS.rendu(); }
+
+  // Contrôles immédiats (le serveur refait tout) : format, taille, nombre, total, durée des vidéos.
+  function controleLocal(file){
+    var ext = ((/\.([A-Za-z0-9]{1,5})$/.exec(file.name) || [])[1] || "").toLowerCase();
+    var cat = DOC_EXT[ext];
+    if (!cat) return "Format non accepté. Possibles : photos JPG, PNG, HEIC ou WebP, PDF, vidéos MP4 ou MOV.";
+    if (file.size <= 0) return "Fichier vide.";
+    var plafond = DOCS.limites.par_categorie[cat];
+    if (file.size > plafond) return "Trop volumineux (" + mo(file.size) + ") : " + mo(plafond) + " au plus pour " + (cat === "video" ? "une vidéo" : cat === "photo" ? "une photo" : "un PDF") + ".";
+    var actifs = DOCS.liste.filter(function(f){ return f.statut !== "erreur"; });
+    if (actifs.length >= DOCS.limites.max_fichiers) return "Limite atteinte : " + DOCS.limites.max_fichiers + " documents au plus.";
+    var total = actifs.reduce(function(t, f){ return t + f.taille; }, 0);
+    if (total + file.size > DOCS.limites.max_octets) return "Limite atteinte : " + mo(DOCS.limites.max_octets) + " au total.";
+    return { categorie: cat };
+  }
+  function dureeVideo(file){
+    return new Promise(function(ok){
+      var v = document.createElement("video"), u = URL.createObjectURL(file), fini = false;
+      function fin(d){ if (fini) return; fini = true; URL.revokeObjectURL(u); ok(d); }
+      v.preload = "metadata"; v.muted = true;
+      v.onloadedmetadata = function(){ fin(isFinite(v.duration) ? v.duration : null); };
+      v.onerror = function(){ fin(null); };            // format non lisible ici (HEVC…) : la taille plafonne
+      setTimeout(function(){ fin(null); }, 3000);
+      v.src = u;
+    });
+  }
+  function ajouterFichiers(liste){
+    var fichiers = Array.prototype.slice.call(liste || []);
+    if (!fichiers.length) return;
+    var attentes = fichiers.map(function(file){
+      var f = { cle: "f" + Math.random().toString(36).slice(2), nom: file.name, taille: file.size, file: file, pct: 0, statut: "attente", essais: 0 };
+      var c = controleLocal(file);
+      if (typeof c === "string"){ f.statut = "refuse"; f.erreur = c; DOCS.liste.push(f); return Promise.resolve(); }
+      f.categorie = c.categorie;
+      if (/^(jpe?g|png|webp)$/i.test((/\.([A-Za-z0-9]+)$/.exec(file.name)||[])[1]||"")) { try { f.apercu = URL.createObjectURL(file); } catch(e){} }
+      DOCS.liste.push(f);
+      if (f.categorie !== "video") return Promise.resolve();
+      return dureeVideo(file).then(function(d){ if (d && d > VIDEO_MAX_S){ f.statut = "refuse"; f.erreur = "Vidéo trop longue (" + Math.round(d) + " s) : 2 minutes au plus. Gardez les vidéos longues pour le rendez-vous."; } });
+    });
+    Promise.all(attentes).then(function(){ rafraichirDocs(); traiterFile(); });
+    rafraichirDocs();
+  }
+  function messageErreur(code){
+    return ({ type:"Ce fichier ne correspond pas à un format accepté (son contenu a été vérifié).",
+      taille:"Taille non acceptée (fichier trop volumineux ou modifié pendant l'envoi).",
+      nombre:"Limite atteinte : " + DOCS.limites.max_fichiers + " documents au plus.", total:"Limite atteinte : " + mo(DOCS.limites.max_octets) + " au total.",
+      limite:"Trop d'essais pour cet envoi. Vous pourrez apporter vos documents au rendez-vous.",
+      soumis:"Le questionnaire a déjà été envoyé : apportez vos documents au rendez-vous ou envoyez-les à Oury.",
+      lien:"Ce lien n'est pas reconnu.", reseau:"Connexion interrompue." })[code] || "L'envoi n'a pas abouti.";
+  }
+  function traiterFile(){
+    if (DOCS.file) return;
+    var f = DOCS.liste.filter(function(x){ return x.statut === "attente"; })[0];
+    if (!f) { rafraichirDocs(); return; }
+    DOCS.file = true; f.statut = "envoi"; rafraichirDocs();
+    envoyerUn(f).then(function(){ f.statut = "ok"; f.pct = 100; f.erreur = ""; },
+      function(e){ f.statut = "erreur"; f.erreur = messageErreur(e && e.code) + (e && e.definitif ? "" : " Touchez « Réessayer »."); f.definitif = !!(e && e.definitif); })
+      .then(function(){ DOCS.file = false; save(); rafraichirDocs(); traiterFile(); });
+  }
+  function attendre(ms){ return new Promise(function(ok){ setTimeout(ok, ms); }); }
+  // Un fichier : URL signée → transfert (progression) → contrôle serveur. Reprise automatique (3 essais), puis manuelle.
+  function envoyerUn(f){
+    function erreur(code, definitif){ var e = new Error(code); e.code = code; e.definitif = !!definitif; return e; }
+    function preparer(){
+      var corps = f.document ? { depot: DOCS.jeton, reprise: f.document } : { depot: DOCS.jeton, nom: f.nom, taille: f.taille, type: f.file.type || "" };
+      return appelDepot("depot_preparer", corps).then(function(r){
+        if (r && r.ok){ f.document = r.document; f.url = r.url; f.type = r.type; return; }
+        if (r && r.error === "jeton"){ DOCS.ouvert = false; return ouvrirDepot().then(function(ok){ if (!ok) throw erreur(DOCS.indispo, true); return preparer(); }); }
+        throw erreur(r && r.error, ["type","taille","nombre","total","limite","soumis"].indexOf(r && r.error) >= 0);
+      });
+    }
+    function transferer(){
+      if (simule()) return [25,60,100].reduce(function(p, v){ return p.then(function(){ f.pct = v; rafraichirDocs(); return attendre(120); }); }, Promise.resolve());
+      return new Promise(function(ok, ko){
+        var x = new XMLHttpRequest();
+        x.open("PUT", cfgQ().url + "/storage/v1" + f.url);
+        x.setRequestHeader("Content-Type", f.type);
+        x.setRequestHeader("x-upsert", "false");
+        x.upload.onprogress = function(ev){ if (ev.lengthComputable){ f.pct = Math.min(99, Math.round(ev.loaded / ev.total * 100)); rafraichirDocs(); } };
+        x.onload = function(){
+          if (x.status >= 200 && x.status < 300) return ok();
+          if (x.status === 409 || /already exists|Duplicate/i.test(x.responseText)) return ok();   // déjà arrivé (reprise)
+          if (x.status === 413) return ko(erreur("taille", true));
+          if (x.status === 415) return ko(erreur("type", true));
+          ko(erreur(x.status >= 500 ? "reseau" : "jeton"));
+        };
+        x.onerror = x.ontimeout = function(){ ko(erreur("reseau")); };
+        x.timeout = 10 * 60 * 1000;
+        x.send(f.file);
+      });
+    }
+    function confirmer(){
+      return appelDepot("depot_confirmer", { depot: DOCS.jeton, document: f.document }).then(function(r){
+        if (r && r.ok) return;
+        if (r && r.error === "absent") throw erreur("reseau");
+        throw erreur(r && r.error, r && (r.error === "type" || r.error === "taille"));
+      });
+    }
+    function essai(n){
+      return (f.url && !f.reprendre ? Promise.resolve() : preparer()).then(transferer).then(confirmer).catch(function(e){
+        if (e && e.definitif) throw e;
+        if (!navigator.onLine || n >= 2) throw e;
+        f.reprendre = true; f.pct = 0; rafraichirDocs();
+        return attendre([1000, 3000, 8000][n]).then(function(){ return essai(n + 1); });
+      });
+    }
+    return ouvrirDepot().then(function(ok){ if (!ok) throw erreur(DOCS.indispo, true); f.reprendre = false; return essai(0); });
+  }
+  function retirer(f){
+    DOCS.liste = DOCS.liste.filter(function(x){ return x !== f; });
+    if (f.apercu) try { URL.revokeObjectURL(f.apercu); } catch(e){}
+    if (f.document && DOCS.jeton) appelDepot("depot_retirer", { depot: DOCS.jeton, document: f.document }).catch(function(){});
+    save(); rafraichirDocs();
+  }
+  window.addEventListener("online", function(){
+    var relance = false;
+    DOCS.liste.forEach(function(f){ if (f.statut === "erreur" && !f.definitif && f.file){ f.statut = "attente"; f.reprendre = true; relance = true; } });
+    if (relance) traiterFile();
+  });
+
+  function renderDocuments(box, foot){
+    box.appendChild(el("h2",{text:"Souhaitez-vous nous transmettre des documents ?"}));
+    box.appendChild(el("p",{"class":"hint",text:"Facultatif. Votre logo, des photos de vos produits ou de votre lieu, votre catalogue, des captures d'écran, d'anciens supports… Tout ce qui nous aide à préparer le rendez-vous."}));
+    var entree = el("input",{type:"file",multiple:"multiple",accept:DOC_ACCEPT,"class":"sr","aria-hidden":"true",tabindex:"-1","data-testid":"documents-fichiers"});
+    var photo = el("input",{type:"file",accept:"image/*",capture:"environment","class":"sr","aria-hidden":"true",tabindex:"-1","data-testid":"documents-photo"});
+    entree.addEventListener("change", function(){ ajouterFichiers(entree.files); entree.value = ""; });
+    photo.addEventListener("change", function(){ ajouterFichiers(photo.files); photo.value = ""; });
+    var zone = el("div",{"class":"drop"},[
+      el("b",{text:"Glissez vos fichiers ici"}),
+      el("small",{text:"Photos JPG, PNG, HEIC ou WebP · PDF · vidéos courtes MP4 ou MOV"}),
+      el("div",{"class":"pick"},[
+        el("button",{"class":"btn soft",type:"button",text:"Choisir des fichiers",onclick:function(){ entree.click(); }}),
+        el("button",{"class":"btn ghost cam",type:"button",text:"Prendre une photo",onclick:function(){ photo.click(); }})
+      ]), entree, photo]);
+    ["dragenter","dragover"].forEach(function(t){ zone.addEventListener(t, function(e){ e.preventDefault(); zone.className = "drop over"; }); });
+    zone.addEventListener("dragleave", function(){ zone.className = "drop"; });
+    zone.addEventListener("drop", function(e){ e.preventDefault(); zone.className = "drop"; ajouterFichiers(e.dataTransfer && e.dataTransfer.files); });
+    box.appendChild(zone);
+    var etat = el("p",{"class":"err",role:"alert"});
+    var ul = el("ul",{"class":"files","aria-live":"polite"});
+    var quota = el("p",{"class":"quota"});
+    box.appendChild(etat); box.appendChild(ul); box.appendChild(quota);
+    box.appendChild(el("div",{"class":"rgpd","data-testid":"documents-rgpd"},[
+      el("b",{text:"Vos documents. "}),
+      "Ils servent uniquement à préparer votre rendez-vous et votre accompagnement. Oury les vérifie avant de les ranger dans votre dossier privé ; ils peuvent ensuite être analysés par nos assistants d'intelligence artificielle, sous son contrôle. Conservation : " + RETENTION + ". Vous pouvez en demander la suppression à tout moment : " + CONTACT + ". Déposer une photo n'autorise ni sa publication ni l'utilisation de votre image : nous vous le demanderons séparément. N'y faites figurer aucune information sur vos clients ou vos patients."
+    ]));
+    var nb = navBar(foot,{label:"Continuer",onNext:function(){
+      if (docsEnCours()){ etat.textContent = "Patientez : l'envoi de vos documents n'est pas terminé."; return; }
+      go(nextOf(current));
+    }});
+    DOCS.rendu = function(){
+      if (current !== "documents" || !document.body.contains(ul)) { DOCS.rendu = null; return; }
+      ul.innerHTML = "";
+      DOCS.liste.forEach(function(f){
+        var th = el("div",{"class":"th"}, f.apercu ? [el("img",{src:f.apercu,alt:""})] : [document.createTextNode(f.categorie === "video" ? "VIDÉO" : f.categorie === "document" ? "PDF" : "PHOTO")]);
+        var st;
+        if (f.statut === "ok") st = el("div",{"class":"st ok",text:"Bien reçu · " + mo(f.taille)});
+        else if (f.statut === "envoi") st = el("div",null,[el("div",{"class":"st",text:"Envoi… " + f.pct + " %"}), el("div",{"class":"pg",role:"progressbar","aria-valuenow":String(f.pct),"aria-valuemin":"0","aria-valuemax":"100","aria-label":"Envoi de " + f.nom},[el("i",{style:"width:" + f.pct + "%"})])]);
+        else if (f.statut === "attente") st = el("div",{"class":"st",text:"En attente · " + mo(f.taille)});
+        else st = el("div",{"class":"st ko",text:f.erreur || "Échec de l'envoi."});
+        var act = el("div",{"class":"act"});
+        if ((f.statut === "erreur") && !f.definitif && f.file) act.appendChild(el("button",{type:"button",text:"Réessayer",onclick:function(){ f.statut = "attente"; f.reprendre = true; f.essais = 0; traiterFile(); rafraichirDocs(); }}));
+        if (f.statut !== "envoi") act.appendChild(el("button",{"class":"rm",type:"button","aria-label":"Retirer " + f.nom,text:"Retirer",onclick:function(){ retirer(f); }}));
+        ul.appendChild(el("li",{"class":"file"},[th, el("div",{style:"min-width:0"},[el("div",{"class":"nm",text:f.nom}), st]), act]));
+      });
+      var recus = docsRecus(), total = recus.reduce(function(t, f){ return t + f.taille; }, 0);
+      quota.textContent = (recus.length ? recus.length + " document" + (recus.length>1?"s":"") + " reçu" + (recus.length>1?"s":"") + " · " + mo(total) + " sur " + mo(DOCS.limites.max_octets) + " · " : "")
+        + "Jusqu'à " + DOCS.limites.max_fichiers + " documents ; 20 Mo par photo ou PDF, 50 Mo par vidéo (2 minutes au plus).";
+      if (DOCS.indispo) etat.textContent = DOCS.indispo === "soumis" ? messageErreur("soumis") : "Le dépôt de documents n'est pas disponible pour le moment : vous pourrez les apporter au rendez-vous. Vous pouvez continuer.";
+      var enCours = docsEnCours();
+      nb.disabled = enCours;
+      nb.textContent = enCours ? "Envoi en cours…" : recus.length ? "Continuer" : "Passer cette étape";
+      if (!enCours && etat.textContent.indexOf("Patientez") === 0) etat.textContent = "";
+    };
+    DOCS.rendu();
+    ouvrirDepot().then(rafraichirDocs);
+  }
+
   // ---------- Récapitulatif ----------
   function list(x, other){ var a = arr(x).map(function(v){ return v==="Autre" && other ? "Autre : "+other : v; }); return a.join(" · "); }
   function liens(){ return Object.keys(A).filter(function(k){return k.indexOf("lien_")===0 && (A[k]||"").trim() && arr(A.presence).indexOf(k.slice(5))>=0;})
@@ -495,6 +744,7 @@
       ["finances","Vos chiffres", [A.ca_actuel ? "Aujourd'hui : "+A.ca_actuel : "", A.ca_objectif ? "Objectif : "+A.ca_objectif : "", A.marge ? "Marge : "+A.marge : "", A.marge_souhait ? "Marge : "+A.marge_souhait.toLowerCase() : ""].filter(Boolean).join("\n")],
       ["objectif","Dans trois mois", A.objectif],
       ["ressources","Ressources disponibles", list(A.ressources)],
+      ["documents","Documents joints", docsResume()],
       ["ecran","À l'écran", A.ecran],
       ["libre","Autre chose", A.libre]
     ].filter(function(r){ return visible(r[0]); });
@@ -522,7 +772,7 @@
     if (!visible("canal_principal")) delete clean.canal_principal;
     if (!A._sid) { A._sid = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2,12); save(); }
     return { version:VERSION, code:code, submissionId:A._sid, startedAt:startedAt, submittedAt:new Date().toISOString(),
-      answers:clean, recap:recapRows().map(function(r){ return {id:r[0], label:r[1], value:(r[2]||"").trim()}; }), hp:A._hp||"" };
+      answers:clean, recap:recapRows().filter(function(r){ return r[0] !== "documents"; }).map(function(r){ return {id:r[0], label:r[1], value:(r[2]||"").trim()}; }), hp:A._hp||"" };
   }
 
   function submit(b, err){
@@ -561,7 +811,10 @@
     box.appendChild(el("p",{"class":"lead",text:"Nous les lirons avec attention avant notre rendez-vous, pour partir de ce que vous nous avez déjà confié."}));
     var tips = el("ul",{"class":"facts"});
     if (sells("Des produits")) tips.appendChild(el("li",null,[el("span",{"class":"dot"}), el("span",{text:"Si possible, apportez quelques produits : nous pourrons les photographier ensemble."})]));
-    tips.appendChild(el("li",null,[el("span",{"class":"dot"}), el("span",{text:"Une plaquette, vos tarifs ou quelques photos existantes ? Vous pouvez les apporter ou les envoyer à Oury."})]));
+    var nbDocs = docsRecus().length;
+    tips.appendChild(el("li",null,[el("span",{"class":"dot"}), el("span",{text: nbDocs
+      ? (nbDocs > 1 ? "Vos " + nbDocs + " documents sont bien arrivés" : "Votre document est bien arrivé") + " : Oury les vérifiera avant de les ranger dans votre dossier."
+      : "Une plaquette, vos tarifs ou quelques photos existantes ? Vous pouvez les apporter ou les envoyer à Oury."})]));
     box.appendChild(tips);
     box.appendChild(el("p",{"class":"hint",style:"margin-top:22px",text:"Vous pouvez fermer cette page."}));
     history = [];

@@ -9,6 +9,8 @@ RedirectMatch 404 ^/_(headers|redirects)$
 
 # Icône de l'écran d'accueil (REC-014) : manifeste web lu comme tel par Android et Chrome
 AddType application/manifest+json .webmanifest
+# Visionneuse PDF intégrée (pdf.js) : son module de calcul est un .mjs, servi comme JavaScript (sinon refusé, nosniff)
+AddType text/javascript .mjs
 
 RewriteEngine On
 RewriteBase /
@@ -34,10 +36,15 @@ RewriteRule ^ index.html [L]
   <FilesMatch "\.(html)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
-  <FilesMatch "\.(js|css|woff2?|png|jpg|svg|webp)$">
+  <FilesMatch "\.(m?js|css|woff2?|png|jpg|svg|webp)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
   <FilesMatch "^config\.js$">
     Header set Cache-Control "no-cache"
+  </FilesMatch>
+  # Service worker des notifications (16/12) : toujours revalidé, sinon une correction mettrait un an à arriver
+  <FilesMatch "^sw\.js$">
+    Header set Cache-Control "no-cache"
+    Header set Service-Worker-Allowed "/"
   </FilesMatch>
 </IfModule>
