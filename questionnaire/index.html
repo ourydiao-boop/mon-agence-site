@@ -123,6 +123,22 @@
   .quota{font-size:13px;color:var(--encre-50);margin-top:10px}
   .rgpd{margin-top:18px;font-size:13px;color:var(--encre-70);background:var(--carte);border:1px solid var(--encre-12);border-radius:12px;padding:12px 14px}
   .rgpd b{color:var(--encre)}
+  /* Étape « Vos statistiques actuelles » (17/12/2026) */
+  .rassure{background:var(--sauge-08);border-radius:12px;padding:12px 14px;font-size:14.5px;color:var(--encre-70);margin-bottom:18px}
+  .rassure b{color:var(--encre)}
+  .reseau{background:var(--carte);border:1px solid var(--encre-12);border-radius:var(--r);padding:14px 16px;margin-bottom:14px}
+  .reseau h3{font-size:17px;font-weight:700;margin-bottom:6px}
+  .reseau details{margin:4px 0 10px}
+  .reseau summary{cursor:pointer;font-size:15px;font-weight:600;color:var(--sauge);padding:6px 0;list-style-position:outside}
+  .reseau ol{margin:6px 0 4px 20px;display:grid;gap:6px;font-size:15px;color:var(--encre-70)}
+  .reseau ol b{color:var(--encre);font-weight:600}
+  .reseau .astuce{font-size:13.5px;color:var(--encre-50);margin-top:8px}
+  .chiffres{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-top:6px}
+  .chiffres label.f{margin:0 0 5px;font-size:13.5px;line-height:1.3}
+  .chiffres input[type=text]{padding:11px 13px;font-variant-numeric:tabular-nums}
+  .reseau .opt{margin-top:12px;min-height:48px;padding:11px 14px;font-size:15px}
+  .sanspro{font-size:14px;color:var(--encre-70);margin-top:8px;background:var(--papier);border-radius:10px;padding:10px 12px}
+  h3.captures{font-size:17px;font-weight:700;margin:22px 0 4px}
   @media (min-width:700px){body{font-size:17.5px} h1{font-size:34px} h2{font-size:26px} main{padding-top:40px}}
 </style>
 </head>
@@ -184,7 +200,7 @@
 <script>
 (function(){
   "use strict";
-  var VERSION = "Q-ACCUEIL V1.3 bêta — 2026-12-11";
+  var VERSION = "Q-ACCUEIL V1.4 bêta — 2026-12-17";
   var STORE = "monagence-q-accueil-v1";
   var CONTACT = "bonjour@lesodacieuses.fr";
   var RESPONSABLE = "Les Odacieuses, qui proposent Mon Agence"; // décision d'Oury du 02/12/2026
@@ -258,6 +274,8 @@
     liens: { title:"Pouvez-vous indiquer vos comptes ou vos liens ?", hint:"Un nom de compte suffit, par exemple @monentreprise.",
       dynfields:function(){ return onlineList().map(function(p){
         return {id:"lien_"+p, label:p, opt:false, ph: p==="Site internet" ? "www.…" : (p.indexOf("Google")>=0 ? "Nom de la fiche ou lien" : "@…")}; }); } },
+    reseau_principal: { title:"Quel est votre réseau principal\u00a0?", hint:"Celui qui compte le plus pour votre activité. Nous vous demanderons ensuite ses statistiques, et seulement les siennes.",
+      single:"stats_reseau", options:function(){ return reseauxStats().map(function(r){ return r[1]; }); } },
     organisation: { title:"Qui s'occupe de votre communication aujourd'hui ?", single:"organisation",
       options:["Je m'en occupe moi-même","Une personne de mon entourage ou de mon équipe m'aide","Un prestataire (agence, indépendant)","Personne pour le moment"] },
     temps: { title:"Combien de temps pouvez-vous y consacrer chaque semaine ?", single:"temps",
@@ -299,12 +317,14 @@
       note:"Merci de ne mentionner aucune information sur vos clients ou vos patients." }
   };
 
-  var ORDER = ["identite","activite","type","offres","anciennete","canaux","canal_principal","parcours","presence","liens",
+  var ORDER = ["identite","activite","type","offres","anciennete","canaux","canal_principal","parcours","presence","liens","reseau_principal","statistiques",
     "organisation","temps","difficultes","besoins","besoin_prioritaire","finances","marge_souhait","objectif","ressources","documents","ecran","libre"];
 
   function visible(id){
     if (id==="canal_principal") return launched() && arr(A.canaux).length >= 2;
     if (id==="liens") return onlineList().length > 0;
+    if (id==="reseau_principal") return aChoisir();
+    if (id==="statistiques") return !!reseauPrincipal();
     if (id==="besoin_prioritaire") return arr(A.besoins).length >= 2;
     if (id==="marge_souhait") return launched();
     if (id==="finances") return launched();
@@ -350,6 +370,8 @@
     if (current==="done") return renderDone(box, foot);
     if (current==="declined") return renderDeclined(box, foot);
     if (current==="badlink") return renderBadLink(box, foot);
+    if (current==="statistiques"){ renderStatistiques(box, foot); window.scrollTo(0,0);
+      setTimeout(function(){ var h = box.querySelector("h2"); if (h){ h.setAttribute("tabindex","-1"); h.focus({preventScroll:true}); } }, 30); return; }
     if (current==="documents"){ renderDocuments(box, foot); window.scrollTo(0,0);
       setTimeout(function(){ var h = box.querySelector("h2"); if (h){ h.setAttribute("tabindex","-1"); h.focus({preventScroll:true}); } }, 30); return; }
     renderQuestion(S[current], box, foot);
@@ -511,9 +533,11 @@
   var DOCS = { jeton:null, limites:{ max_fichiers:12, max_octets:150*MO, par_categorie:{photo:20*MO, document:20*MO, video:50*MO} },
                liste:[], ouvert:false, indispo:false, file:false, rendu:null };
   var VIDEO_MAX_S = 120;
-  function docsRecus(){ return DOCS.liste.filter(function(f){ return f.statut === "ok"; }); }
-  function docsEnCours(){ return DOCS.liste.some(function(f){ return f.statut === "attente" || f.statut === "envoi"; }); }
-  function docsResume(){ var r = docsRecus(); return r.length ? r.length + " document" + (r.length>1?"s":"") + " : " + r.map(function(f){ return f.nom; }).join(", ") : ""; }
+  // 17/12/2026 : chaque fichier appartient à une rubrique (« documents » ou « statistiques ») ; même dépôt, mêmes plafonds.
+  function rubriqueDe(f){ return f.rubrique === "statistiques" ? "statistiques" : "documents"; }
+  function docsRecus(rub){ return DOCS.liste.filter(function(f){ return f.statut === "ok" && (!rub || rubriqueDe(f) === rub); }); }
+  function docsEnCours(rub){ return DOCS.liste.some(function(f){ return (f.statut === "attente" || f.statut === "envoi") && (!rub || rubriqueDe(f) === rub); }); }
+  function docsResume(){ var r = docsRecus("documents"); return r.length ? r.length + " document" + (r.length>1?"s":"") + " : " + r.map(function(f){ return f.nom; }).join(", ") : ""; }
   function mo(o){ return o < MO ? Math.max(1, Math.round(o/1024)) + " Ko" : (o/MO).toFixed(o < 10*MO ? 1 : 0).replace(".", ",") + " Mo"; }
   function cfgQ(){ return window.MA_CONFIG || {}; }
   function simule(){ var c = cfgQ(); return !!c.simuler || (!c.url && (location.protocol === "file:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))); }
@@ -536,7 +560,7 @@
       if (r.limites) DOCS.limites = r.limites;
       (r.documents || []).forEach(function(d){
         if (DOCS.liste.some(function(f){ return f.document === d.id; })) return;
-        DOCS.liste.push({ cle:d.id, document:d.id, nom:d.nom, taille:d.taille, categorie:d.categorie, pct:100,
+        DOCS.liste.push({ cle:d.id, document:d.id, nom:d.nom, rubrique:(A._rub||{})[d.id] || "documents", taille:d.taille, categorie:d.categorie, pct:100,
           statut: d.statut === "a_verifier" ? "ok" : "erreur", erreur: d.statut === "a_verifier" ? "" : "Envoi interrompu : retirez-le puis ajoutez-le de nouveau." });
       });
       return true;
@@ -545,9 +569,10 @@
   function rafraichirDocs(){ if (DOCS.rendu) DOCS.rendu(); }
 
   // Contrôles immédiats (le serveur refait tout) : format, taille, nombre, total, durée des vidéos.
-  function controleLocal(file){
+  function controleLocal(file, rub){
     var ext = ((/\.([A-Za-z0-9]{1,5})$/.exec(file.name) || [])[1] || "").toLowerCase();
     var cat = DOC_EXT[ext];
+    if (rub === "statistiques" && cat !== "photo") return "Ajoutez ici des captures d'écran (images JPG, PNG, HEIC ou WebP).";
     if (!cat) return "Format non accepté. Possibles : photos JPG, PNG, HEIC ou WebP, PDF, vidéos MP4 ou MOV.";
     if (file.size <= 0) return "Fichier vide.";
     var plafond = DOCS.limites.par_categorie[cat];
@@ -569,12 +594,13 @@
       v.src = u;
     });
   }
-  function ajouterFichiers(liste){
+  function ajouterFichiers(liste, rub){
     var fichiers = Array.prototype.slice.call(liste || []);
     if (!fichiers.length) return;
+    rub = rub === "statistiques" ? "statistiques" : "documents";
     var attentes = fichiers.map(function(file){
-      var f = { cle: "f" + Math.random().toString(36).slice(2), nom: file.name, taille: file.size, file: file, pct: 0, statut: "attente", essais: 0 };
-      var c = controleLocal(file);
+      var f = { cle: "f" + Math.random().toString(36).slice(2), nom: file.name, taille: file.size, file: file, pct: 0, statut: "attente", essais: 0, rubrique: rub };
+      var c = controleLocal(file, rub);
       if (typeof c === "string"){ f.statut = "refuse"; f.erreur = c; DOCS.liste.push(f); return Promise.resolve(); }
       f.categorie = c.categorie;
       if (/^(jpe?g|png|webp)$/i.test((/\.([A-Za-z0-9]+)$/.exec(file.name)||[])[1]||"")) { try { f.apercu = URL.createObjectURL(file); } catch(e){} }
@@ -608,8 +634,11 @@
     function erreur(code, definitif){ var e = new Error(code); e.code = code; e.definitif = !!definitif; return e; }
     function preparer(){
       var corps = f.document ? { depot: DOCS.jeton, reprise: f.document } : { depot: DOCS.jeton, nom: f.nom, taille: f.taille, type: f.file.type || "" };
+      if (!f.document && rubriqueDe(f) === "statistiques") corps.rubrique = "statistiques";
       return appelDepot("depot_preparer", corps).then(function(r){
-        if (r && r.ok){ f.document = r.document; f.url = r.url; f.type = r.type; return; }
+        if (r && r.ok){ f.document = r.document; f.url = r.url; f.type = r.type;
+          if (rubriqueDe(f) === "statistiques"){ A._rub = A._rub || {}; A._rub[r.document] = "statistiques"; save(); }
+          return; }
         if (r && r.error === "jeton"){ DOCS.ouvert = false; return ouvrirDepot().then(function(ok){ if (!ok) throw erreur(DOCS.indispo, true); return preparer(); }); }
         throw erreur(r && r.error, ["type","taille","nombre","total","limite","soumis"].indexOf(r && r.error) >= 0);
       });
@@ -668,8 +697,8 @@
     box.appendChild(el("p",{"class":"hint",text:"Facultatif. Votre logo, des photos de vos produits ou de votre lieu, votre catalogue, des captures d'écran, d'anciens supports… Tout ce qui nous aide à préparer le rendez-vous."}));
     var entree = el("input",{type:"file",multiple:"multiple",accept:DOC_ACCEPT,"class":"sr","aria-hidden":"true",tabindex:"-1","data-testid":"documents-fichiers"});
     var photo = el("input",{type:"file",accept:"image/*",capture:"environment","class":"sr","aria-hidden":"true",tabindex:"-1","data-testid":"documents-photo"});
-    entree.addEventListener("change", function(){ ajouterFichiers(entree.files); entree.value = ""; });
-    photo.addEventListener("change", function(){ ajouterFichiers(photo.files); photo.value = ""; });
+    entree.addEventListener("change", function(){ ajouterFichiers(entree.files, "documents"); entree.value = ""; });
+    photo.addEventListener("change", function(){ ajouterFichiers(photo.files, "documents"); photo.value = ""; });
     var zone = el("div",{"class":"drop"},[
       el("b",{text:"Glissez vos fichiers ici"}),
       el("small",{text:"Photos JPG, PNG, HEIC ou WebP · PDF · vidéos courtes MP4 ou MOV"}),
@@ -679,7 +708,7 @@
       ]), entree, photo]);
     ["dragenter","dragover"].forEach(function(t){ zone.addEventListener(t, function(e){ e.preventDefault(); zone.className = "drop over"; }); });
     zone.addEventListener("dragleave", function(){ zone.className = "drop"; });
-    zone.addEventListener("drop", function(e){ e.preventDefault(); zone.className = "drop"; ajouterFichiers(e.dataTransfer && e.dataTransfer.files); });
+    zone.addEventListener("drop", function(e){ e.preventDefault(); zone.className = "drop"; ajouterFichiers(e.dataTransfer && e.dataTransfer.files, "documents"); });
     box.appendChild(zone);
     var etat = el("p",{"class":"err",role:"alert"});
     var ul = el("ul",{"class":"files","aria-live":"polite"});
@@ -690,13 +719,29 @@
       "Ils servent uniquement à préparer votre rendez-vous et votre accompagnement. Oury les vérifie avant de les ranger dans votre dossier privé ; ils peuvent ensuite être analysés par nos assistants d'intelligence artificielle, sous son contrôle. Conservation : " + RETENTION + ". Vous pouvez en demander la suppression à tout moment : " + CONTACT + ". Déposer une photo n'autorise ni sa publication ni l'utilisation de votre image : nous vous le demanderons séparément. N'y faites figurer aucune information sur vos clients ou vos patients."
     ]));
     var nb = navBar(foot,{label:"Continuer",onNext:function(){
-      if (docsEnCours()){ etat.textContent = "Patientez : l'envoi de vos documents n'est pas terminé."; return; }
+      if (docsEnCours("documents")){ etat.textContent = "Patientez : l'envoi de vos documents n'est pas terminé."; return; }
       go(nextOf(current));
     }});
     DOCS.rendu = function(){
       if (current !== "documents" || !document.body.contains(ul)) { DOCS.rendu = null; return; }
+      listeFichiers(ul, "documents");
+      var recus = docsRecus("documents"), total = docsRecus().reduce(function(t, f){ return t + f.taille; }, 0);
+      quota.textContent = (recus.length ? recus.length + " document" + (recus.length>1?"s":"") + " reçu" + (recus.length>1?"s":"") + " · " + mo(total) + " sur " + mo(DOCS.limites.max_octets) + " · " : "")
+        + "Jusqu'à " + DOCS.limites.max_fichiers + " documents ; 20 Mo par photo ou PDF, 50 Mo par vidéo (2 minutes au plus).";
+      if (DOCS.indispo) etat.textContent = DOCS.indispo === "soumis" ? messageErreur("soumis") : "Le dépôt de documents n'est pas disponible pour le moment : vous pourrez les apporter au rendez-vous. Vous pouvez continuer.";
+      var enCours = docsEnCours("documents");
+      nb.disabled = enCours;
+      nb.textContent = enCours ? "Envoi en cours…" : recus.length ? "Continuer" : "Passer cette étape";
+      if (!enCours && etat.textContent.indexOf("Patientez") === 0) etat.textContent = "";
+    };
+    DOCS.rendu();
+    ouvrirDepot().then(rafraichirDocs);
+  }
+
+  /** Liste des fichiers d'une rubrique (vignette, état, Réessayer, Retirer) : commune aux deux étapes. */
+  function listeFichiers(ul, rub){
       ul.innerHTML = "";
-      DOCS.liste.forEach(function(f){
+      DOCS.liste.filter(function(f){ return rubriqueDe(f) === rub; }).forEach(function(f){
         var th = el("div",{"class":"th"}, f.apercu ? [el("img",{src:f.apercu,alt:""})] : [document.createTextNode(f.categorie === "video" ? "VIDÉO" : f.categorie === "document" ? "PDF" : "PHOTO")]);
         var st;
         if (f.statut === "ok") st = el("div",{"class":"st ok",text:"Bien reçu · " + mo(f.taille)});
@@ -708,17 +753,122 @@
         if (f.statut !== "envoi") act.appendChild(el("button",{"class":"rm",type:"button","aria-label":"Retirer " + f.nom,text:"Retirer",onclick:function(){ retirer(f); }}));
         ul.appendChild(el("li",{"class":"file"},[th, el("div",{style:"min-width:0"},[el("div",{"class":"nm",text:f.nom}), st]), act]));
       });
-      var recus = docsRecus(), total = recus.reduce(function(t, f){ return t + f.taille; }, 0);
-      quota.textContent = (recus.length ? recus.length + " document" + (recus.length>1?"s":"") + " reçu" + (recus.length>1?"s":"") + " · " + mo(total) + " sur " + mo(DOCS.limites.max_octets) + " · " : "")
-        + "Jusqu'à " + DOCS.limites.max_fichiers + " documents ; 20 Mo par photo ou PDF, 50 Mo par vidéo (2 minutes au plus).";
-      if (DOCS.indispo) etat.textContent = DOCS.indispo === "soumis" ? messageErreur("soumis") : "Le dépôt de documents n'est pas disponible pour le moment : vous pourrez les apporter au rendez-vous. Vous pouvez continuer.";
-      var enCours = docsEnCours();
+  }
+
+  // ---------- Vos statistiques actuelles (17/12/2026) ----------
+  // Étape facultative, montrée seulement si Instagram, TikTok ou Facebook est coché dans « presence ».
+  // Chiffres déclarés (entiers) + captures d'écran déposées par le même dépôt que « Vos documents » (rubrique « statistiques »).
+  var STATS_RESEAUX = [["instagram","Instagram"],["tiktok","TikTok"],["facebook","Facebook"]];
+  var STATS_CHAMPS = [["abonnes","Abonnés"],["vues_30j","Vues sur 30 jours"],["comptes_atteints_30j","Comptes atteints sur 30 jours"],["publications_30j","Publications sur 30 jours"]];
+  var STATS_UNITES = {abonnes:["abonné","abonnés"], vues_30j:["vue","vues"], comptes_atteints_30j:["compte atteint","comptes atteints"], publications_30j:["publication","publications"]};
+  var STATS_TUTO = {
+    instagram: { etapes: [
+        ["Ouvrez Instagram", " et allez sur votre profil (votre photo, en bas à droite)."],
+        ["Touchez « Tableau de bord professionnel »", " sous votre présentation (ou le menu ☰ en haut à droite, puis « Statistiques »)."],
+        ["Choisissez « 30 derniers jours »", " en haut de l'écran."],
+        ["Faites une capture de chaque onglet", " : « Accueil », « Performance » (vos vues) et « Audience » (vos abonnés)."]] },
+    tiktok: { etapes: [
+        ["Ouvrez TikTok", " et allez sur votre profil."],
+        ["Touchez le menu ☰", " en haut à droite, puis « Outils pour créateurs » ou « Outils professionnels », puis « Statistiques »."],
+        ["Choisissez « 28 derniers jours »", " : c'est la période la plus proche de 30 jours."],
+        ["Faites une capture de chaque onglet", " : « Vue d'ensemble », « Contenu » et « Abonnés »."]] },
+    facebook: { etapes: [
+        ["Ouvrez Facebook", " et passez sur votre Page (touchez votre photo de profil, puis le nom de votre Page)."],
+        ["Touchez « Tableau de bord professionnel »", ", puis « Statistiques »."],
+        ["Choisissez « 28 derniers jours »", " : c'est la période la plus proche de 30 jours."],
+        ["Faites une capture", " de la vue d'ensemble et de l'audience."]] }
+  };
+  // Décision d'Oury (17/12, 17 h 05) : on demande les statistiques du SEUL réseau principal.
+  // Canal principal déclaré parmi ces réseaux → lui ; sinon un seul réseau coché → lui ; sinon question courte (« reseau_principal »).
+  function reseauxStats(){ var p = arr(A.presence); return STATS_RESEAUX.filter(function(r){ return p.indexOf(r[1]) >= 0; }); }
+  function principalDeclare(){ var c = visible("canal_principal") ? A.canal_principal : ""; return reseauxStats().filter(function(r){ return r[1] === c; })[0] || null; }
+  function aChoisir(){ return reseauxStats().length >= 2 && !principalDeclare(); }
+  function reseauPrincipal(){
+    var r = reseauxStats(); if (!r.length) return null;
+    return principalDeclare() || (r.length === 1 ? r[0] : r.filter(function(x){ return x[1] === A.stats_reseau; })[0] || null);
+  }
+  function chiffre(v){ var t = String(v == null ? "" : v).replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, "").slice(0, 10); return t; }
+  function nombreFr(t){ return Number(t).toLocaleString("fr-FR"); }
+  function statsSaisies(){ return STATS_CHAMPS.some(function(c){ return chiffre(A["stats_"+c[0]]) !== ""; }); }
+
+  function renderStatistiques(box, foot){
+    var r = reseauPrincipal() || STATS_RESEAUX[0];
+    var cle = r[0], nom = r[1], tuto = STATS_TUTO[cle];
+    box.appendChild(el("h2",{text:"Où en est votre compte " + nom + " aujourd'hui\u00a0?"}));
+    box.appendChild(el("p",{"class":"hint",text:"Facultatif. Ces chiffres sont votre point de départ : dans quelques mois, nous pourrons mesurer ensemble le chemin parcouru."}));
+    box.appendChild(el("div",{"class":"rassure","data-testid":"stats-rassure"},[el("b",{text:"Nous ne vous demanderons jamais votre mot de passe. "}),
+      "Quelques captures d'écran suffisent, et vous gardez la main sur votre compte. Vos chiffres restent confidentiels. Pas le temps ou pas sûre de trouver ? Passez cette étape : nous regarderons ensemble au rendez-vous."]));
+    var carte = el("section",{"class":"reseau","data-reseau":cle});
+    carte.appendChild(el("h3",{text:nom + " · votre réseau principal"}));
+    var ol = el("ol");
+    tuto.etapes.forEach(function(e){ ol.appendChild(el("li",null,[el("b",{text:e[0]}), e[1]])); });
+    carte.appendChild(el("details",null,[el("summary",{text:"Où trouver vos statistiques " + nom + " ?"}), ol,
+      el("p",{"class":"astuce",text:"Pour faire une capture : sur iPhone, appuyez en même temps sur le bouton du côté et le bouton volume +. Sur Android, sur le bouton marche/arrêt et le bouton volume −. Les noms des menus changent parfois : si vous ne trouvez pas, ce n'est pas grave."})]));
+    var grille = el("div",{"class":"chiffres"});
+    STATS_CHAMPS.forEach(function(c){
+      var id = "stats_"+c[0], fid = "f_"+id;
+      var input = el("input",{type:"text",id:fid,inputmode:"numeric",autocomplete:"off",maxlength:"13",placeholder:"—","data-stat":id});
+      input.value = chiffre(A[id]) ? nombreFr(chiffre(A[id])) : "";
+      input.addEventListener("input", function(){ var t = chiffre(input.value); if (t) A[id] = t; else delete A[id]; save(); });
+      input.addEventListener("blur", function(){ var t = chiffre(input.value); input.value = t ? nombreFr(t) : ""; });
+      grille.appendChild(el("div",null,[el("label",{"class":"f","for":fid,text:c[1]}), input]));
+    });
+    carte.appendChild(grille);
+    var expl = el("p",{"class":"sanspro","data-testid":"stats-sans-pro",text:"Pas de souci. Les statistiques détaillées n'existent souvent que sur les comptes professionnels ou créateur. Indiquez simplement votre nombre d'abonnés (il s'affiche sur votre profil) et laissez le reste vide. Nous verrons ensemble au rendez-vous s'il est utile de passer en compte professionnel : c'est gratuit et vous pouvez revenir en arrière."});
+    var opt = el("button",{"class":"opt multi",type:"button",role:"checkbox","aria-checked":A.stats_sans_compte_pro===true?"true":"false"},
+      [el("span",{"class":"mk"}), el("span",{text:"Je n'ai pas de compte professionnel sur " + nom})]);
+    function maj(){ var on = A.stats_sans_compte_pro === true; opt.setAttribute("aria-checked", on?"true":"false"); expl.style.display = on ? "block" : "none"; }
+    opt.addEventListener("click", function(){ if (A.stats_sans_compte_pro === true) delete A.stats_sans_compte_pro; else A.stats_sans_compte_pro = true; save(); maj(); });
+    carte.appendChild(opt); carte.appendChild(expl); maj();
+
+    // Captures : même dépôt que « Vos documents » (URL signée à usage unique, zone à vérifier), images uniquement.
+    carte.appendChild(el("h3",{"class":"captures",text:"Vos captures d'écran"}));
+    carte.appendChild(el("p",{"class":"hint",style:"margin-bottom:12px",text:"Ajoutez-les directement depuis votre téléphone. Oury les vérifie avant de les ranger dans votre dossier privé."}));
+    var entree = el("input",{type:"file",multiple:"multiple",accept:".jpg,.jpeg,.png,.webp,.heic,.heif,image/jpeg,image/png,image/webp,image/heic,image/heif","class":"sr","aria-hidden":"true",tabindex:"-1","data-testid":"stats-captures"});
+    entree.addEventListener("change", function(){ ajouterFichiers(entree.files, "statistiques"); entree.value = ""; });
+    var zone = el("div",{"class":"drop"},[
+      el("b",{text:"Ajoutez vos captures"}),
+      el("small",{text:"Images JPG, PNG, HEIC ou WebP"}),
+      el("div",{"class":"pick"},[el("button",{"class":"btn soft",type:"button",text:"Choisir mes captures",onclick:function(){ entree.click(); }})]), entree]);
+    ["dragenter","dragover"].forEach(function(t){ zone.addEventListener(t, function(e){ e.preventDefault(); zone.className = "drop over"; }); });
+    zone.addEventListener("dragleave", function(){ zone.className = "drop"; });
+    zone.addEventListener("drop", function(e){ e.preventDefault(); zone.className = "drop"; ajouterFichiers(e.dataTransfer && e.dataTransfer.files, "statistiques"); });
+    carte.appendChild(zone);
+    var etat = el("p",{"class":"err",role:"alert"});
+    var ul = el("ul",{"class":"files","aria-live":"polite","data-testid":"stats-liste"});
+    carte.appendChild(etat); carte.appendChild(ul);
+    box.appendChild(carte);
+    box.appendChild(el("input",{"class":"hp",type:"text",tabindex:"-1","aria-hidden":"true",autocomplete:"off",name:"site_web",id:"hp"}));
+    var nb = navBar(foot,{label:"Continuer",onNext:function(){
+      var hp = document.getElementById("hp"); if (hp && hp.value) A._hp = hp.value;
+      if (docsEnCours("statistiques")){ etat.textContent = "Patientez : l'envoi de vos captures n'est pas terminé."; return; }
+      go(nextOf(current));
+    }});
+    function etatBouton(){
+      var enCours = docsEnCours("statistiques");
       nb.disabled = enCours;
-      nb.textContent = enCours ? "Envoi en cours…" : recus.length ? "Continuer" : "Passer cette étape";
+      nb.textContent = enCours ? "Envoi en cours…" : (docsRecus("statistiques").length || statsSaisies() || A.stats_sans_compte_pro === true) ? "Continuer" : "Passer cette étape";
       if (!enCours && etat.textContent.indexOf("Patientez") === 0) etat.textContent = "";
+    }
+    box.addEventListener("input", etatBouton); box.addEventListener("click", function(){ setTimeout(etatBouton, 0); });
+    DOCS.rendu = function(){
+      if (current !== "statistiques" || !document.body.contains(ul)) { DOCS.rendu = null; return; }
+      listeFichiers(ul, "statistiques");
+      if (DOCS.indispo) etat.textContent = DOCS.indispo === "soumis" ? messageErreur("soumis") : "L'envoi des captures n'est pas disponible pour le moment : vous pourrez nous les montrer au rendez-vous. Vous pouvez continuer.";
+      etatBouton();
     };
     DOCS.rendu();
     ouvrirDepot().then(rafraichirDocs);
+  }
+  function statsResume(){
+    var r = reseauPrincipal(); if (!r) return "";
+    var lignes = [];
+    var parts = STATS_CHAMPS.map(function(c){ var t = chiffre(A["stats_"+c[0]]); if (!t) return ""; var u = STATS_UNITES[c[0]]; return nombreFr(t) + " " + (Number(t) > 1 ? u[1] : u[0]); }).filter(Boolean);
+    if (parts.length) lignes.push(parts.join(" · ") + (parts.length > 1 || !chiffre(A.stats_abonnes) ? " (30 derniers jours)" : ""));
+    if (A.stats_sans_compte_pro === true) lignes.push("Pas de compte professionnel");
+    var n = docsRecus("statistiques").length;
+    if (n) lignes.push(n + " capture" + (n>1?"s":"") + " d'écran");
+    return lignes.length ? r[1] + " (réseau principal)\n" + lignes.join("\n") : "";
   }
 
   // ---------- Récapitulatif ----------
@@ -737,6 +887,7 @@
       ["parcours","Achat ou réservation", [list(A.parcours, A.parcours_autre), A.parcours_precisions].filter(Boolean).join("\n")],
       ["presence","Présence en ligne", list(A.presence, A.presence_autre)],
       ["liens","Comptes et liens", visible("liens") ? liens() : ""],
+      ["statistiques","Vos statistiques actuelles", visible("statistiques") ? statsResume() : ""],
       ["organisation","Votre communication", A.organisation],
       ["temps","Temps disponible", A.temps],
       ["difficultes","Ce qui vous freine", [list(A.difficultes, A.difficultes_autre), A.difficultes_detail].filter(Boolean).join("\n")],
@@ -770,6 +921,16 @@
     // ne transmet que les liens des présences cochées, et rien des écrans masqués
     Object.keys(clean).forEach(function(k){ if (k.indexOf("lien_")===0 && arr(A.presence).indexOf(k.slice(5))<0) delete clean[k]; });
     if (!visible("canal_principal")) delete clean.canal_principal;
+    // Statistiques : seulement celles du réseau principal, en nombres entiers ; rien si l'étape est masquée.
+    var rp = reseauPrincipal();
+    delete clean.stats_reseau;
+    Object.keys(clean).forEach(function(k){
+      if (k.indexOf("stats_") !== 0) return;
+      if (!rp){ delete clean[k]; return; }
+      if (k === "stats_sans_compte_pro"){ if (clean[k] !== true) delete clean[k]; return; }
+      var t = chiffre(clean[k]); if (!t) delete clean[k]; else clean[k] = Number(t);
+    });
+    if (rp) clean.stats_reseau = rp[1];
     if (!A._sid) { A._sid = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2,12); save(); }
     return { version:VERSION, code:code, submissionId:A._sid, startedAt:startedAt, submittedAt:new Date().toISOString(),
       answers:clean, recap:recapRows().filter(function(r){ return r[0] !== "documents"; }).map(function(r){ return {id:r[0], label:r[1], value:(r[2]||"").trim()}; }), hp:A._hp||"" };
